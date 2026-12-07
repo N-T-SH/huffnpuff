@@ -4,8 +4,9 @@ import { generatePlan, getWorkout, LIMITS } from '../workouts.js';
 import { esc, icon, $, $$ } from '../ui.js';
 import { DEFAULT_AVATAR } from '../cast.js';
 import { ClayPlayer } from '../clay.js';
-import { getEx, EQUIPMENT } from '../exercises.js';
+import { getEx } from '../exercises.js';
 import { avatarEditor, bindAvatarEditor } from './avatar-editor.js';
+import { equipPicker, bindEquipPicker } from './equip-picker.js';
 import { go } from '../app.js';
 import { unlock } from '../audio.js';
 
@@ -24,8 +25,6 @@ const LEVELS = [
   ['intermediate', '🌿', 'Intermediate', 'Train now & then'],
   ['advanced', '🌳', 'Advanced', 'Train regularly'],
 ];
-const EQUIP = ['dumbbell', 'kettlebell', 'barbell', 'bench', 'pullupbar', 'chair', 'rope'];
-const EQUIP_EMOJI = { dumbbell: '🏋️', kettlebell: '🔔', barbell: '🏋️‍♀️', bench: '🛋️', pullupbar: '🧗', chair: '🪑', rope: '🪢' };
 
 let st = null;
 let clay = null;
@@ -116,8 +115,14 @@ const steps = [
   { html: () => `<div class="onb-body"><h1>How fit do you feel?</h1><p class="muted">We’ll pick routines that match. You can change it anytime.</p>${choiceGrid(LEVELS, 'level')}</div><button class="btn primary big block" data-next>Continue</button>` },
   {
     html: () => `<div class="onb-body"><h1>Any equipment?</h1><p class="muted">Bodyweight workouts are always included. Tap what you have.</p>
-      ${choiceGrid(EQUIP.map((q) => [q, EQUIP_EMOJI[q], EQUIPMENT[q], '']), 'equipment', true)}</div>
+      <div>${equipPicker(new Set(st.equipment))}</div></div>
       <button class="btn primary big block" data-next>${st.equipment.length ? 'Continue' : 'Just my body'}</button>`,
+    mount(root) {
+      bindEquipPicker(root, new Set(st.equipment), (sel) => {
+        st.equipment = [...sel];
+        root.querySelector('[data-next]').textContent = st.equipment.length ? 'Continue' : 'Just my body';
+      });
+    },
   },
   {
     // injuries / limitations: workouts swap those moves for safe ones
@@ -174,11 +179,6 @@ function paint() {
   root.querySelector('[data-finish]')?.addEventListener('click', finish);
   $$('[data-goal]', root).forEach((b) => (b.onclick = () => { st.goal = b.dataset.goal; next(); }));
   $$('[data-level]', root).forEach((b) => (b.onclick = () => { st.level = b.dataset.level; next(); }));
-  $$('[data-equipment]', root).forEach((b) => (b.onclick = () => {
-    const q = b.dataset.equipment;
-    st.equipment = st.equipment.includes(q) ? st.equipment.filter((x) => x !== q) : [...st.equipment, q];
-    paint();
-  }));
   $$('[data-limits]', root).forEach((b) => (b.onclick = () => {
     const q = b.dataset.limits;
     st.limits = st.limits.includes(q) ? st.limits.filter((x) => x !== q) : [...st.limits, q];

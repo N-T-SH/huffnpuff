@@ -1,5 +1,5 @@
 // Huff n Puff — built-in routines and the weekly plan generator.
-import { getEx, EXERCISES } from './exercises.js';
+import { getEx, EXERCISES, GYM_KIT } from './exercises.js';
 import * as store from './store.js';
 
 // mode 'circuit': timed intervals (work/rest) for N rounds.
@@ -180,6 +180,78 @@ add({
   items: [c('march'), c('arm-circles'), c('cat-cow'), c('hamstring-stretch'), c('squat-reach'), c('knee-hug')],
 });
 
+/* ---------- gym sessions: 40-50 minutes in a well-equipped gym ----------
+   Each opens with a few minutes on a cardio machine to warm up. Moves needing kit you've switched off
+   are swapped for the closest thing you do have (see adaptWorkout), so excluding one machine never
+   loses you the whole session. */
+const g = (o) => add({ gym: true, mode: 'sets', ...o });
+const t = (ex, secs, sets = 1) => s(ex, sets, 0, 0, { time: secs });
+g({
+  id: 'gym-machines', name: 'Machine Full Body', emoji: '🏗️', color: '#4f9dff', focus: 'Full body', tag: 'Gym',
+  desc: 'Every major muscle on the guided machines. The easiest way to learn the gym floor.',
+  items: [t('spin-bike', 300), s('leg-press', 3, 12, 75), s('chest-press', 3, 12, 75), s('lat-pulldown', 3, 12, 75), s('leg-curl', 3, 12, 60), s('shoulder-press-machine', 3, 12, 60),
+    s('seated-row', 3, 12, 60), s('hip-abduction', 2, 15, 45), s('back-extension', 2, 12, 45), t('elliptical', 240)],
+});
+g({
+  id: 'gym-upper-machines', name: 'Upper Body Machines', emoji: '🦾', color: '#8f7cff', focus: 'Upper body', tag: 'Gym',
+  desc: 'Chest, back, shoulders and arms on machines and cables. Smooth, safe and steady.',
+  items: [t('rower', 300), s('chest-press', 3, 12, 75), s('lat-pulldown', 3, 12, 75), s('shoulder-press-machine', 3, 12, 75), s('seated-row', 3, 12, 75),
+    s('pec-fly', 3, 12, 60), s('rear-delt-fly', 2, 15, 45), s('cable-pushdown', 3, 12, 45), s('barbell-curl', 3, 10, 45)],
+});
+g({
+  id: 'gym-lower-machines', name: 'Lower Body Machines', emoji: '🦵', color: '#2ec4b6', focus: 'Lower body', tag: 'Gym',
+  desc: 'Legs and glutes from every angle on the machines.',
+  items: [t('spin-bike', 300), s('leg-press', 4, 12, 90), s('leg-extension', 3, 12, 60), s('leg-curl', 3, 12, 60), s('glute-kickback', 3, 12, 45),
+    s('hip-abduction', 3, 15, 45), s('hip-adduction', 3, 15, 45), s('seated-calf', 3, 15, 45), s('back-extension', 2, 12, 45)],
+});
+g({
+  id: 'gym-push', name: 'Gym Push', emoji: '🫸', color: '#ff6b57', focus: 'Upper body', level: 'intermediate', tag: 'Gym',
+  desc: 'Bench, incline, shoulders, dips and triceps. A proper pressing session.',
+  items: [t('rower', 300), s('bb-bench', 4, 8, 120), s('incline-db-press', 3, 10, 90), s('shoulder-press-machine', 3, 10, 75), s('pec-fly', 3, 12, 60),
+    s('dip', 3, 8, 90), s('cable-pushdown', 3, 12, 60), s('face-pull', 2, 15, 45)],
+});
+g({
+  id: 'gym-pull', name: 'Gym Pull', emoji: '🫷', color: '#4f9dff', focus: 'Upper body', level: 'intermediate', tag: 'Gym',
+  desc: 'Pulldowns, rows, rear delts and curls for a strong back and arms.',
+  items: [t('ski-erg', 240), s('lat-pulldown', 4, 10, 90), s('seated-row', 3, 10, 90), s('db-row', 3, 10, 75), s('face-pull', 3, 15, 45),
+    s('rear-delt-fly', 2, 15, 45), s('barbell-curl', 3, 10, 60), s('hammer-curl', 2, 12, 45), s('hanging-knee-raise', 3, 10, 45)],
+});
+g({
+  id: 'gym-legs', name: 'Gym Legs', emoji: '🦿', color: '#2ec4b6', focus: 'Lower body', level: 'intermediate', tag: 'Gym',
+  desc: 'Squat, press, hinge and isolate. Everything below the belt.',
+  items: [t('spin-bike', 300), s('smith-squat', 4, 8, 120), s('leg-press', 3, 12, 90), s('db-rdl', 3, 10, 90), s('leg-extension', 3, 12, 60),
+    s('leg-curl', 3, 12, 60), s('hip-thrust', 3, 10, 75), s('seated-calf', 3, 15, 45)],
+});
+g({
+  id: 'gym-strength', name: 'Barbell Strength', emoji: '🏋️', color: '#3d3a6b', focus: 'Full body', level: 'advanced', tag: 'Gym',
+  desc: 'Heavy compound lifts with long rests. Deadlift, bench, row, split squat.',
+  items: [t('rower', 300), s('trap-bar-deadlift', 5, 5, 150), s('bb-bench', 4, 6, 150), s('bb-row', 4, 8, 120), s('split-squat', 3, 8, 90),
+    s('landmine-press', 3, 10, 75), s('ab-wheel', 3, 8, 60)],
+});
+g({
+  id: 'gym-conditioning', name: 'Gym Conditioning', emoji: '🔥', color: '#ff8a3d', focus: 'Cardio', level: 'intermediate', tag: 'Gym',
+  desc: 'Rower, wall balls, sled, ropes, swings and box jumps. Five sweaty rounds.',
+  mode: 'circuit', work: 50, rest: 15, rounds: 5, roundRest: 60,
+  items: [c('rower'), c('wall-ball'), c('sled-push'), c('battle-rope'), c('kb-swing'), c('box-jump'), c('air-bike'), c('sandbag-squat')],
+});
+g({
+  id: 'gym-cardio', name: 'Cardio Machines Tour', emoji: '🚴', color: '#ffc93c', focus: 'Cardio', tag: 'Gym',
+  desc: 'Steady cardio across four machines, with a little core in between.',
+  items: [t('treadmill-walk', 600), t('spin-bike', 600), s('back-extension', 2, 12, 45), t('elliptical', 600), s('cable-woodchop', 2, 10, 45), t('rower', 480)],
+});
+g({
+  id: 'gym-core', name: 'Core & Engine', emoji: '🧱', color: '#7b3fe4', focus: 'Core', level: 'intermediate', tag: 'Gym',
+  desc: 'Hanging raises, rollouts and chops between hard cardio intervals.',
+  items: [t('ski-erg', 240), s('hanging-knee-raise', 3, 12, 60), s('ab-wheel', 3, 8, 60), s('cable-woodchop', 3, 10, 45), t('air-bike', 30, 4), s('back-extension', 3, 12, 45),
+    t('plank', 45, 3), t('treadmill-run', 60, 4), s('russian-twist', 2, 20, 45), t('rower', 300)],
+});
+g({
+  id: 'gym-recovery', name: 'Gym Recovery', emoji: '🧘', color: '#2ec4b6', focus: 'Mobility', tag: 'Gym',
+  desc: 'Easy cardio, foam rolling, band work and long stretches. Leave feeling better than you came in.',
+  items: [t('spin-bike', 480), t('foam-roll', 60, 2), s('band-pull-apart', 2, 15, 30), t('dead-hang', 30, 2), t('hip-flexor-stretch', 45, 2), t('hamstring-stretch', 45, 2),
+    t('cat-cow', 45, 2), t('elliptical', 600), t('childs-pose', 60), t('treadmill-walk', 600)],
+});
+
 export const BUILTIN_WORKOUTS = W;
 
 /* ---------- limitations: moves to steer around (set in onboarding / profile) ---------- */
@@ -224,7 +296,7 @@ export function alternativesFor(exId, { avoid = avoided(), owned = store.get('pr
     .filter((c2) => c2.id !== ex.id && !avoid.has(c2.id) && owns(c2, owned) && !c2.mascot && !(disliked[c2.id] < 0))
     .map((c2) => {
       const share = c2.primary.filter((m) => ex.primary.includes(m)).length * 6 + c2.primary.filter((m) => ex.secondary.includes(m)).length * 2 + c2.secondary.filter((m) => all.includes(m)).length;
-      return { ex: c2, sc: share + (region(c2) === region(ex) ? 4 : 0) + (c2.cat === ex.cat ? 2 : 0) + (used.has(c2.id) ? -8 : 0) + (c2.type === ex.type ? 1 : 0) };
+      return { ex: c2, sc: share + (region(c2) === region(ex) ? 4 : 0) + (c2.cat === ex.cat ? 2 : 0) + (used.has(c2.id) ? -8 : 0) + (c2.type === ex.type ? 1 : 0) + (!!c2.weighted === !!ex.weighted ? 3 : 0) };
     })
     .sort((a, b) => b.sc - a.sc)
     .slice(0, n)
@@ -271,16 +343,19 @@ function applySwaps(w) {
   return { ...w, items, mine };
 }
 
-// a copy of the workout with every move the user should avoid swapped for a safe stand-in
-export function adaptWorkout(w, ids = limits()) {
-  if (!w || !ids.length) return w;
+// a copy of the workout with every move the user should avoid swapped for a safe stand-in; gym sessions
+// also swap moves that need kit the user doesn't have (or switched off) for the closest thing they do
+const myKit = () => store.get('profile')?.equipment || [];
+export function adaptWorkout(w, ids = limits(), owned = myKit()) {
+  if (!w) return w;
   const avoid = avoided(ids);
-  if (!w.items.some((it) => avoid.has(it.ex))) return w;
+  const missing = (it) => w.gym && !owns(getEx(it.ex) || { equip: ['none'] }, owned);
+  if (!w.items.some((it) => avoid.has(it.ex) || missing(it))) return w;
   const used = new Set(w.items.map((it) => it.ex));
   const swaps = [];
   const items = w.items.map((it) => {
-    if (!avoid.has(it.ex)) return it;
-    const sub = substituteFor(it.ex, { avoid, used });
+    if (!avoid.has(it.ex) && !missing(it)) return it;
+    const sub = substituteFor(it.ex, { avoid, used, owned });
     if (!sub) return null;
     used.add(sub.id);
     swaps.push([it.ex, sub.id]);
@@ -288,6 +363,10 @@ export function adaptWorkout(w, ids = limits()) {
   }).filter(Boolean);
   return { ...w, items: items.length ? items : w.items, swaps };
 }
+
+// someone with a gym's worth of kit (beyond what fits at home)
+const HOME = ['dumbbell', 'kettlebell', 'barbell', 'bench', 'pullupbar', 'rope'];
+export const hasGym = (owned = myKit()) => owned.filter((q) => GYM_KIT.includes(q) && !HOME.includes(q)).length >= 6;
 
 /* ---------- fit to the user: equipment, level, goal ---------- */
 const LEVELS = ['beginner', 'intermediate', 'advanced'];
@@ -473,16 +552,18 @@ export function workoutExercises(w) {
 }
 
 export function estimateMinutes(w) {
+  const mr = store.settings().moveRest ?? 10;
   if (w.mode === 'circuit') {
     const n = w.items.length;
-    const per = n * (w.work || 40) + Math.max(0, n - 1) * (store.settings().moveRest ?? 10);
-    return Math.round(((per * (w.rounds || 1)) + (w.rounds - 1) * (store.settings().moveRest ?? 10) + 10) / 60);
+    const per = n * (w.work || 40) + Math.max(0, n - 1) * mr;
+    return Math.round(((per * (w.rounds || 1)) + (w.rounds - 1) * mr + 10) / 60);
   }
-  let t = 0;
+  let t = Math.max(0, w.items.length - 1) * mr;
   for (const it of w.items) {
     const ex = getEx(it.ex);
-    const work = ex?.type === 'time' || it.time ? it.time || ex.time : (it.reps || 10) * 3.5 * (ex?.perSide ? 2 : 1);
-    t += it.sets * (work + 15) + it.sets * (store.settings().moveRest ?? 10);
+    if (ex?.type === 'time' || it.time) t += it.sets * (it.time || ex.time) + (it.sets - 1) * mr;
+    // reps moves are done at your own pace: count the rest you'll take between sets, and a moment to set up
+    else t += it.sets * (it.reps || 10) * 3.5 * (ex?.perSide ? 2 : 1) + (it.sets - 1) * (it.rest ?? 60) + 20;
   }
   return Math.max(1, Math.round(t / 60));
 }
@@ -501,7 +582,11 @@ export function equipmentFor(w) {
 
 export function canDo(w, owned) {
   const have = new Set(['none', 'mat', ...(owned || [])]);
-  return workoutExercises(w).every((ex) => ex.equip.some((q) => have.has(q)));
+  const ok = (ex) => ex.equip.some((q) => have.has(q));
+  const list = workoutExercises(w);
+  // gym sessions flex around missing kit, as long as most of it is there
+  if (w.gym) return hasGym(owned || []) && list.filter(ok).length >= Math.ceil(list.length * 0.6);
+  return list.every(ok);
 }
 
 /* ---------- plan generator ---------- */
@@ -512,6 +597,12 @@ export function generatePlan(profile) {
   const pick = (...ids) => ids.find(ok) || 'starter-7';
   const has = (q) => equipment.includes(q);
   let rotation;
+  if (hasGym(equipment)) {
+    // a session that lost too much of its kit gives way to one that still works
+    const doable = (id) => { const w = W.find((x) => x.id === id); return w && canDo(w, equipment); };
+    const fallback = ['gym-machines', 'gym-cardio', 'gym-core', 'gym-recovery'].find(doable) || 'starter-7';
+    return planFrom(gymRotation(goal, level).map((id) => (doable(id) ? id : fallback)), profile);
+  }
   const strengthA = has('barbell') && level !== 'beginner' ? ['push-day', 'leg-day', 'pull-day'] : has('dumbbell') ? ['db-upper', 'db-lower', 'db-full'] : ['bw-strength', 'abs-glutes', 'bw-strength'];
   switch (goal) {
     case 'strength':
@@ -527,6 +618,23 @@ export function generatePlan(profile) {
       rotation = [level === 'beginner' ? 'first-steps' : 'starter-7', strengthA[0], pick('core-crusher'), pick(has('kettlebell') ? 'kb-power' : 'low-impact'), strengthA[1]];
   }
   if (level === 'beginner' && goal !== 'mobility') rotation = rotation.map((id) => (id === 'hiit-burn' ? 'low-impact' : id));
+  return planFrom(rotation, profile);
+}
+
+// at the gym: 40-50 minute sessions, machines for beginners, free weights as you progress
+function gymRotation(goal, level) {
+  const split = level === 'beginner' ? ['gym-upper-machines', 'gym-lower-machines', 'gym-machines']
+    : level === 'advanced' ? ['gym-strength', 'gym-push', 'gym-legs', 'gym-pull'] : ['gym-push', 'gym-legs', 'gym-pull', 'gym-machines'];
+  switch (goal) {
+    case 'strength': return [...split, 'gym-core'];
+    case 'lose': return level === 'beginner' ? ['gym-machines', 'gym-cardio', 'gym-lower-machines', 'gym-cardio', 'gym-upper-machines'] : ['gym-conditioning', split[0], 'gym-cardio', split[1], 'gym-core'];
+    case 'mobility': return ['gym-recovery', 'mobility-flow', 'gym-cardio', 'gym-recovery', 'bedtime-stretch'];
+    default: return level === 'beginner' ? ['gym-machines', 'gym-cardio', 'gym-upper-machines', 'gym-lower-machines', 'gym-core'] : [split[0], 'gym-cardio', split[1], 'gym-conditioning', split[2]];
+  }
+}
+
+function planFrom(rotation, profile) {
+  const { days = [1, 3, 5] } = profile;
   // with limitations, a workout that would lose most of its moves gives way to a gentler one
   const avoid = avoided(profile.limits || []);
   if (avoid.size) {

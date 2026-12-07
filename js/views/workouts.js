@@ -84,7 +84,12 @@ function itemLine(w, it) {
   if (!ex) return '';
   let meta;
   if (w.mode === 'circuit') meta = `${it.work || w.work}s`;
-  else meta = `${it.sets} × ${it.time || (ex.type === 'time' && !it.reps) ? `${it.time || ex.time}s` : `${it.reps} reps`}${ex.perSide ? ' / side' : ''}`;
+  else if (it.time || (ex.type === 'time' && !it.reps)) {
+    // long cardio blocks read as minutes ("5 min"), short holds as seconds ("3 × 45s")
+    const sec = it.time || ex.time;
+    const d = sec >= 120 && sec % 60 === 0 ? `${sec / 60} min` : `${sec}s`;
+    meta = it.sets > 1 ? `${it.sets} × ${d}` : d;
+  } else meta = `${it.sets} × ${it.reps} reps${ex.perSide ? ' / side' : ''}`;
   // tap the row to read about the move; the swap button trades it for a stand-in
   const swap = it._i != null ? `<button class="icon-btn swap-btn" data-swap="${it._i}" data-ex="${ex.id}" aria-label="Swap ${esc(ex.name)}">${icon('swap')}</button>` : icon('chev', 'chev');
   return `<a class="li" href="#/exercise/${ex.id}"><div class="li-thumb">${thumb(ex.id)}</div><div class="li-main"><div class="li-title">${esc(ex.name)}</div><div class="li-sub">${meta} · ${ex.primary.map((m) => MUSCLES[m]).join(', ')}</div></div>${swap}</a>`;

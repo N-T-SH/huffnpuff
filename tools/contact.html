@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Pose contact sheet</title>
+<!-- Renders exercises at their key poses in a grid, for checking new moves by eye.
+     tools/contact.html?ids=leg-press,lat-pulldown  (window.done when finished) -->
+<style>body{margin:0;background:#f6efe6;font:12px sans-serif}.g{display:grid;grid-template-columns:repeat(4,240px);gap:6px;padding:6px}
+figure{margin:0;background:#fff;border-radius:8px;overflow:hidden}img{width:240px;height:200px;object-fit:contain;display:block}figcaption{padding:2px 6px}</style></head>
+<body><div class="g" id="g"></div><script type="module">
+import { renderStill } from '../js/clay3d.js';
+import { getEx } from '../js/exercises.js';
+import { rigFor } from '../js/clay.js';
+const q = new URLSearchParams(location.search);
+const ids = (q.get('ids') || '').split(',').filter(Boolean);
+const charId = q.get('char') || null;
+const g = document.getElementById('g');
+for (const id of ids) {
+  const ex = getEx(id);
+  if (!ex) { g.insertAdjacentHTML('beforeend', `<figure><figcaption>missing ${id}</figcaption></figure>`); continue; }
+  const rig = rigFor(ex);
+  const phases = rig.frames.length > 1 ? rig.cum.slice(0, -1).map((c) => c + 0.001) : [0];
+  for (const ph of phases.slice(0, 4)) {
+    const blob = await renderStill(ex, null, { bare: true, floor: true, width: 480, height: 400, phase: ph, t: 1, charId });
+    g.insertAdjacentHTML('beforeend', `<figure><img src="${URL.createObjectURL(blob)}"><figcaption>${id} @${ph.toFixed(2)}</figcaption></figure>`);
+  }
+}
+window.done = true;
+</script></body></html>

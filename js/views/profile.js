@@ -2,7 +2,8 @@
 import * as store from '../store.js';
 import * as stats from '../stats.js';
 import { ClayPlayer } from '../clay.js';
-import { getEx, EQUIPMENT } from '../exercises.js';
+import { getEx } from '../exercises.js';
+import { equipPicker, bindEquipPicker } from './equip-picker.js';
 import { allWorkouts, getWorkout, generatePlan, estimateMinutes, LIMITS } from '../workouts.js';
 import { esc, icon, $, $$, sheet, toast, confirmDialog, stepper, bindSteppers } from '../ui.js';
 import { go } from '../app.js';
@@ -168,11 +169,18 @@ export const view = {
         });
       } else if (k === 'equip') {
         const sel = new Set(p.equipment || []);
-        const keys = Object.keys(EQUIPMENT).filter((e) => e !== 'none' && e !== 'mat');
-        sheet(`<div class="dialog"><h3>Your equipment</h3><div class="row wrap gap-s">${keys.map((e) => `<button class="chip ${sel.has(e) ? 'on' : ''}" data-e="${e}">${EQUIPMENT[e]}</button>`).join('')}</div><button class="btn primary block" id="eqSave">Save</button></div>`, {
+        sheet(`<div class="dialog"><h3>Your equipment</h3><p class="muted small">Workouts only use what’s switched on. Gym sessions swap out anything you turn off.</p>
+          <div>${equipPicker(sel)}</div><button class="btn primary block mt" id="eqSave">Save</button></div>`, {
           onMount(el, close) {
-            $$('[data-e]', el).forEach((x) => (x.onclick = () => { sel.has(x.dataset.e) ? sel.delete(x.dataset.e) : sel.add(x.dataset.e); x.classList.toggle('on'); }));
-            $('#eqSave', el).onclick = async () => { await store.set('profile', { ...p, equipment: [...sel] }); await close(); rerender(); };
+            bindEquipPicker(el, sel);
+            $('#eqSave', el).onclick = async () => {
+              const np = { ...p, equipment: [...sel] };
+              await store.set('profile', np);
+              await close();
+              const days = Object.keys(store.get('plan') || {}).map(Number);
+              if (await confirmDialog('Update your weekly plan too?', 'We’ll pick workouts that suit your equipment.', { ok: 'Update plan' })) await store.set('plan', generatePlan({ ...np, days: days.length ? days : np.days }));
+              rerender();
+            };
           },
         });
       }

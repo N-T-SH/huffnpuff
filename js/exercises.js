@@ -20,7 +20,24 @@ export const MUSCLES = {
 export const EQUIPMENT = {
   none: 'No equipment', dumbbell: 'Dumbbells', kettlebell: 'Kettlebell', barbell: 'Barbell',
   bench: 'Bench', pullupbar: 'Pull-up bar', chair: 'Chair / box', rope: 'Jump rope', mat: 'Mat',
+  // gym kit
+  trapbar: 'Trap bar', landmine: 'Landmine', smith: 'Smith machine', cable: 'Cable machine', dipbars: 'Dip bars',
+  legpress: 'Leg press', legmachines: 'Leg extension & curl', calfmachine: 'Calf machine', hipmachines: 'Hip & glute machines', ghd: 'Glute-ham developer',
+  pressmachines: 'Chest & shoulder machines', flymachine: 'Pec fly / rear delt', latpull: 'Lat pulldown & row', assist: 'Assisted dip & chin',
+  treadmill: 'Treadmill', elliptical: 'Elliptical', bike: 'Exercise bike', airbike: 'Air bike', rower: 'Rower', skierg: 'Ski trainer',
+  trx: 'Suspension trainer', bands: 'Resistance bands', sled: 'Sled', sandbag: 'Sandbag', medball: 'Wall ball', battlerope: 'Battle rope',
+  plyobox: 'Plyo box', abwheel: 'Ab wheel', foamroller: 'Foam roller',
 };
+// how the equipment pickers group things (home kit first, then a full gym)
+export const EQUIP_GROUPS = [
+  ['Home & free weights', ['dumbbell', 'kettlebell', 'barbell', 'bench', 'pullupbar', 'chair', 'rope']],
+  ['Bars & racks', ['trapbar', 'landmine', 'smith', 'cable', 'dipbars']],
+  ['Machines', ['legpress', 'legmachines', 'calfmachine', 'hipmachines', 'ghd', 'pressmachines', 'flymachine', 'latpull', 'assist']],
+  ['Cardio', ['treadmill', 'elliptical', 'bike', 'airbike', 'rower', 'skierg']],
+  ['Functional', ['trx', 'bands', 'sled', 'sandbag', 'medball', 'battlerope', 'plyobox', 'abwheel', 'foamroller']],
+];
+// everything a well-equipped gym has (the "I train at a gym" shortcut)
+export const GYM_KIT = EQUIP_GROUPS.flatMap(([, ks]) => ks).filter((k) => k !== 'chair');
 
 export const CATS = { strength: 'Strength', cardio: 'Cardio', core: 'Core', mobility: 'Mobility' };
 
@@ -636,6 +653,449 @@ def({
   anim: { tempo: 4, ax: 'pelvis', props: [{ type: 'mat' }], frames: [{ t: -92, n: -90, ra: [73, 153], la: [71, 151], rl: [-168, 72], ll: [-170, 70] }] },
 });
 
+/* ===================== GYM: MACHINES ===================== */
+// seated machines: hips on a pad at knee height (abs anchor: y is the pelvis height above the floor)
+const SIT = { t: 0, n: 0, y: -58, ra: [10, 10], la: [8, 8], rl: [90, 0], ll: [88, 2] };
+const S = (o) => ({ ...SIT, ...o });
+const SEAT = { type: 'seat', x0: -24, x1: 34, top: -43 };
+const SEAT_BACK = { ...SEAT, back: [-22, -46, -30, -126] };
+def({
+  id: 'leg-press', name: '45° Leg Press', cat: 'strength', equip: ['legpress'], primary: ['quads', 'glutes'], secondary: ['hamstrings', 'calves'], reps: 12, met: 5, weighted: true,
+  steps: ['Sit back into the pad with your feet hip-width on the platform.', 'Release the safeties and lower the platform until your knees reach about 90°.', 'Press through your whole foot until your legs are almost straight.', 'Lower under control and repeat.'],
+  tips: ['Keep your lower back pressed into the pad.', 'Don’t lock the knees at the top.'],
+  mistakes: ['Lowering so deep the hips curl off the pad', 'Pushing through the toes'],
+  anim: { tempo: 2.6, anchor: 'abs', props: [{ type: 'seat', x0: -30, x1: 16, top: -24, back: [-26, -30, -96, -100] }, { type: 'plate', ang: 40, dx: 4, dy: 2 }, { type: 'stack', x: -70, h: 150 }], frames: [
+    { t: -52, n: -40, y: -38, ra: [40, 40], la: [38, 38], rl: [168, 82], ll: [166, 80], rfo: 130, lfo: 130 },
+    { t: -52, n: -40, y: -38, ra: [40, 40], la: [38, 38], rl: [130, 126], ll: [128, 124], rfo: 92, lfo: 92 },
+  ] },
+});
+def({
+  id: 'leg-extension', name: 'Leg Extension', cat: 'strength', equip: ['legmachines'], primary: ['quads'], reps: 12, met: 4, weighted: true,
+  steps: ['Sit with your back against the pad and knees at the edge of the seat.', 'Hook the roller pad just above your ankles.', 'Straighten your legs to lift the pad.', 'Pause at the top, then lower slowly.'],
+  tips: ['Line your knees up with the machine’s pivot.', 'Hold the handles to keep your hips down.'],
+  mistakes: ['Swinging the weight up', 'Letting the stack crash down'],
+  anim: { tempo: 2.2, anchor: 'abs', props: [SEAT_BACK, { type: 'pad', follow: 'ankles', dx: 7, dy: 4 }, { type: 'stack', x: -60, h: 150 }], frames: [
+    S({ ra: [12, 30], la: [10, 28] }),
+    S({ t: -4, n: -4, ra: [12, 30], la: [10, 28], rl: [92, 86], ll: [90, 84] }),
+  ] },
+});
+def({
+  id: 'leg-curl', name: 'Prone Leg Curl', cat: 'strength', equip: ['legmachines'], primary: ['hamstrings'], secondary: ['calves'], reps: 12, met: 4, weighted: true,
+  steps: ['Lie face down with your knees just off the end of the pad.', 'Hook your heels under the roller.', 'Curl your heels toward your glutes.', 'Lower slowly to straight legs.'],
+  tips: ['Keep your hips pressed into the pad.'],
+  mistakes: ['Hips lifting as you curl', 'Rushing the lowering'],
+  anim: { tempo: 2.2, anchor: 'abs', props: [{ type: 'bench', x0: -40, x1: 76, top: -48 }, { type: 'pad', follow: 'ankles', dx: 0, dy: 8 }], frames: [
+    { t: 90, n: 84, y: -62, ra: [28, 30], la: [26, 28], rl: [-90, -90], ll: [-92, -92], rfo: 90, lfo: 90 },
+    { t: 90, n: 84, y: -62, ra: [28, 30], la: [26, 28], rl: [-92, -176], ll: [-94, -178], rfo: 90, lfo: 90 },
+  ] },
+});
+def({
+  id: 'seated-calf', name: 'Seated Calf Raise', cat: 'strength', equip: ['calfmachine'], primary: ['calves'], reps: 15, met: 3.5, weighted: true,
+  steps: ['Sit with the balls of your feet on the platform and the pad on your thighs.', 'Lower your heels for a deep stretch.', 'Push up onto your toes as high as you can.', 'Pause, then lower slowly.'],
+  tips: ['Full range beats heavy weight here.'],
+  mistakes: ['Bouncing at the bottom'],
+  anim: { tempo: 2, anchor: 'abs', props: [SEAT, { type: 'pad', follow: 'rKnee', dx: -8, dy: 13 }, { type: 'box', x0: 34, x1: 60, top: -6 }], frames: [
+    S({ y: -60, ra: [60, 60], la: [58, 58], rl: [92, 2], ll: [90, 4], rfo: 100, lfo: 100 }),
+    S({ y: -60, ra: [60, 60], la: [58, 58], rl: [96, 4], ll: [94, 6], rfo: 50, lfo: 50 }),
+  ] },
+});
+def({
+  id: 'hip-abduction', name: 'Hip Abduction Machine', cat: 'strength', equip: ['hipmachines'], primary: ['glutes'], reps: 15, met: 3.5, weighted: true,
+  steps: ['Sit tall with the pads on the outside of your knees.', 'Push your knees apart as far as is comfortable.', 'Pause, then let them come back together slowly.'],
+  tips: ['Lean slightly forward to bias the glutes.'],
+  mistakes: ['Letting the weight snap your legs back'],
+  anim: { tempo: 2, anchor: 'abs', props: [SEAT_BACK, { type: 'stack', x: -60, h: 150 }], frames: [
+    S({ ra: [12, 40], la: [10, 38] }),
+    S({ ra: [12, 40], la: [10, 38], rlsw: 36, llsw: 36 }),
+  ] },
+});
+def({
+  id: 'hip-adduction', name: 'Hip Adduction Machine', cat: 'strength', equip: ['hipmachines'], primary: ['adductors'], reps: 15, met: 3.5, weighted: true,
+  steps: ['Sit tall with the pads on the inside of your knees, legs apart.', 'Squeeze your knees together.', 'Pause, then open back out slowly.'],
+  tips: ['Move slowly, especially as the legs open.'],
+  mistakes: ['Starting wider than is comfortable'],
+  anim: { tempo: 2, anchor: 'abs', props: [SEAT_BACK, { type: 'stack', x: -60, h: 150 }], frames: [
+    S({ ra: [12, 40], la: [10, 38], rlsw: 38, llsw: 38 }),
+    S({ ra: [12, 40], la: [10, 38] }),
+  ] },
+});
+def({
+  id: 'glute-kickback', name: 'Glute Kickback Machine', cat: 'strength', equip: ['hipmachines'], primary: ['glutes'], secondary: ['hamstrings'], reps: 12, perSide: true, met: 4, weighted: true,
+  steps: ['Rest your chest on the pad and hold the handles.', 'Place one foot on the kick plate.', 'Drive the foot back and up until your hip is straight.', 'Return slowly, then switch sides.'],
+  tips: ['Squeeze the glute at the top; don’t arch the lower back.'],
+  mistakes: ['Swinging the leg', 'Over-arching to get extra height'],
+  anim: { tempo: 2.2, ax: 'lAnkle', props: [{ type: 'pad', x: 64, y: -96, r: 8, w: 40 }, { type: 'stack', x: 84, h: 150 }], frames: [
+    P({ t: 52, n: 40, ra: [66, 70], la: [64, 68], rl: [60, -30], ll: [8, -2], rfo: 100 }),
+    P({ t: 52, n: 40, ra: [66, 70], la: [64, 68], rl: [-40, -60], ll: [8, -2], rfo: 110 }),
+  ] },
+});
+def({
+  id: 'chest-press', name: 'Chest Press Machine', cat: 'strength', equip: ['pressmachines'], primary: ['chest'], secondary: ['triceps', 'shoulders'], reps: 12, met: 4.5, weighted: true,
+  steps: ['Set the seat so the handles line up with mid-chest.', 'Sit back with your shoulder blades against the pad.', 'Press the handles forward until your arms are straight.', 'Bring them back slowly until you feel a stretch.'],
+  tips: ['Keep your wrists straight and elbows just below shoulder height.'],
+  mistakes: ['Shoulders rolling forward off the pad', 'Locking the elbows hard'],
+  anim: { tempo: 2.2, anchor: 'abs', fists: true, props: [SEAT_BACK, { type: 'stack', x: -62, h: 170 }], frames: [
+    S({ ra: [-26, 88], la: [-28, 86], rab: [58, 20], lab: [58, 20] }),
+    S({ ra: [84, 88], la: [82, 86], rab: [10, 4], lab: [10, 4] }),
+  ] },
+});
+def({
+  id: 'shoulder-press-machine', name: 'Shoulder Press Machine', cat: 'strength', equip: ['pressmachines'], primary: ['shoulders'], secondary: ['triceps'], reps: 12, met: 4.5, weighted: true,
+  steps: ['Sit with your back flat against the pad, handles at shoulder height.', 'Press the handles overhead until your arms are almost straight.', 'Lower back to shoulder height with control.'],
+  tips: ['Keep your ribs down and your back on the pad.'],
+  mistakes: ['Arching away from the pad'],
+  anim: { tempo: 2.2, anchor: 'abs', fists: true, props: [SEAT_BACK, { type: 'stack', x: -62, h: 190 }], frames: [
+    S({ ra: [8, 8], la: [8, 8], rab: [84, 178], lab: [84, 178] }),
+    S({ ra: [6, 6], la: [6, 6], rab: [164, 170], lab: [164, 170] }),
+  ] },
+});
+def({
+  id: 'pec-fly', name: 'Pec Fly Machine', cat: 'strength', equip: ['flymachine'], primary: ['chest'], secondary: ['shoulders'], reps: 12, met: 4, weighted: true,
+  steps: ['Sit tall with your back on the pad and grip the handles out to the sides.', 'Keep a soft bend in your elbows.', 'Sweep the handles together in front of your chest.', 'Open back out slowly until you feel a stretch.'],
+  tips: ['Think about hugging a big tree.'],
+  mistakes: ['Bending and straightening the elbows (that turns it into a press)'],
+  anim: { tempo: 2.4, anchor: 'abs', fists: true, props: [SEAT_BACK, { type: 'stack', x: -62, h: 170 }], frames: [
+    S({ ra: [88, 100], la: [86, 98], rasw: 80, lasw: 80 }),
+    S({ ra: [88, 96], la: [86, 94], rasw: 6, lasw: 6 }),
+  ] },
+});
+def({
+  id: 'rear-delt-fly', name: 'Rear Delt Fly Machine', cat: 'strength', equip: ['flymachine'], primary: ['shoulders'], secondary: ['traps'], reps: 15, met: 4, weighted: true,
+  steps: ['Sit facing the pad with your chest against it.', 'Grip the handles in front of you, arms nearly straight.', 'Sweep your arms back and out to the sides.', 'Return slowly to the front.'],
+  tips: ['Lead with the backs of your hands, shoulders down.'],
+  mistakes: ['Shrugging up to the ears'],
+  anim: { tempo: 2.2, anchor: 'abs', fists: true, props: [{ ...SEAT, back: [38, -50, 30, -126] }, { type: 'stack', x: 92, h: 170 }], frames: [
+    S({ ra: [88, 92], la: [86, 90], rasw: 4, lasw: 4 }),
+    S({ ra: [88, 96], la: [86, 94], rasw: 92, lasw: 92 }),
+  ] },
+});
+def({
+  id: 'lat-pulldown', name: 'Lat Pulldown', cat: 'strength', equip: ['latpull'], primary: ['lats'], secondary: ['biceps', 'traps'], reps: 12, met: 4.5, weighted: true,
+  steps: ['Sit with your thighs locked under the pads and take a wide grip on the bar.', 'Lean back slightly and lift your chest.', 'Pull the bar down to your upper chest, elbows driving down.', 'Let it rise slowly to full stretch.'],
+  tips: ['Think about putting your elbows in your back pockets.'],
+  mistakes: ['Pulling the bar behind your neck', 'Swinging back to move the weight'],
+  anim: { tempo: 2.4, anchor: 'abs', fists: true, props: [SEAT, { type: 'pad', x: 34, y: -82, r: 7, w: 40 }, { type: 'cable', x: 6, y: -250, handle: 'bar' }, { type: 'stack', x: -40, h: 240 }], frames: [
+    S({ t: -8, n: -10, ra: [172, 176], la: [170, 174], rab: [36, 36], lab: [36, 36] }),
+    S({ t: -16, n: -12, ra: [8, 158], la: [6, 156], rab: [60, 30], lab: [60, 30] }),
+  ] },
+});
+def({
+  id: 'seated-row', name: 'Seated Cable Row', cat: 'strength', equip: ['latpull'], primary: ['lats', 'traps'], secondary: ['biceps', 'lowerback'], reps: 12, met: 4.5, weighted: true,
+  steps: ['Sit with your feet on the platform and knees soft.', 'Hold the handle with straight arms and a tall chest.', 'Row the handle to your belly, squeezing your shoulder blades.', 'Reach forward slowly without rounding your back.'],
+  tips: ['Keep your torso still; let the arms and back do the work.'],
+  mistakes: ['Rocking back and forth', 'Shrugging'],
+  anim: { tempo: 2.4, anchor: 'abs', fists: true, props: [{ type: 'seat', x0: -36, x1: 20, top: -26 }, { type: 'box', x0: 100, x1: 114, top: -30 }, { type: 'cable', x: 120, y: -40, handle: 'bar', noColumn: true }, { type: 'stack', x: 132, h: 160 }], frames: [
+    { t: 14, n: 10, y: -40, ra: [88, 90], la: [86, 88], rl: [104, 64], ll: [102, 62] },
+    { t: -4, n: -4, y: -40, ra: [-38, 88], la: [-40, 86], rl: [104, 64], ll: [102, 62] },
+  ] },
+});
+def({
+  id: 'assisted-chin', name: 'Assisted Chin-up', cat: 'strength', equip: ['assist'], primary: ['lats', 'biceps'], secondary: ['forearms'], reps: 8, met: 5,
+  steps: ['Kneel on the assist pad and grip the handles, palms facing you.', 'Pull your elbows down until your chin clears your hands.', 'Lower slowly to straight arms.'],
+  tips: ['Use less assistance as you get stronger.'],
+  mistakes: ['Bouncing off the pad'],
+  anim: { tempo: 2.6, anchor: 'hands', ground: 238, props: [{ type: 'bar', y: 0 }, { type: 'pad', follow: 'rKnee', dx: -4, dy: -12, w: 40, r: 8 }, { type: 'stack', x: -50, h: 238 }], frames: [
+    { t: -2, n: 0, ra: [156, 160], la: [154, 158], rl: [20, -80], ll: [18, -82] },
+    { t: -10, n: -4, ra: [55, 161], la: [52, 158], rl: [26, -76], ll: [24, -78] },
+  ] },
+});
+def({
+  id: 'smith-squat', name: 'Smith Machine Squat', cat: 'strength', equip: ['smith'], primary: ['quads', 'glutes'], secondary: ['hamstrings'], reps: 10, met: 5.5, weighted: true,
+  steps: ['Set the bar across your upper back and step your feet slightly forward.', 'Unhook the bar by turning it.', 'Squat down until your thighs are about parallel.', 'Drive up through your whole foot.'],
+  tips: ['Feet a little in front of the bar lets you sit back.'],
+  mistakes: ['Knees caving in', 'Heels lifting'],
+  anim: { tempo: 3, hold: 'barbellBack', elbowsOut: true, props: [{ type: 'smith' }], frames: [P({ t: 4, ra: [-40, 165], la: [-44, 160] }), P({ t: 28, ra: [-20, 175], la: [-24, 170], rl: [86, -20], ll: [84, -22] })] },
+});
+def({
+  id: 'back-extension', name: 'Back Extension', cat: 'strength', equip: ['ghd'], primary: ['lowerback', 'glutes'], secondary: ['hamstrings'], reps: 12, met: 3.5,
+  steps: ['Set your hips on the pad and lock your heels under the rollers.', 'Cross your arms over your chest.', 'Hinge down until your torso points at the floor.', 'Lift back up until your body is in a straight line.'],
+  tips: ['Squeeze your glutes to lift; don’t over-arch at the top.'],
+  mistakes: ['Hyperextending the lower back', 'Jerking up fast'],
+  anim: { tempo: 2.4, anchor: 'abs', props: [{ type: 'ghd', x: 8, y: -80, foot: [-74, -22] }], frames: [
+    { t: 94, n: 92, y: -94, x: 0, ra: [-6, 66], la: [-8, 64], rl: [-62, -64], ll: [-64, -66], rfo: 120, lfo: 120 },
+    { t: 134, n: 136, y: -94, x: 0, ra: [34, 106], la: [32, 104], rl: [-62, -64], ll: [-64, -66], rfo: 120, lfo: 120 },
+  ] },
+});
+/* ===================== GYM: CARDIO MACHINES ===================== */
+const STRIDE = (a, b) => [
+  P({ t: 6, ra: [-24, -10], la: [30, 60], rl: [a, 0], ll: [-b, -b - 14], lfo: 70 }),
+  P({ t: 6, ra: [4, 20], la: [4, 20], rl: [8, -20], ll: [8, -40], lfo: 80 }),
+  P({ t: 6, ra: [30, 60], la: [-24, -10], rl: [-b, -b - 14], ll: [a, 0], rfo: 70 }),
+  P({ t: 6, ra: [4, 20], la: [4, 20], rl: [8, -40], ll: [8, -20], rfo: 80 }),
+];
+def({
+  id: 'treadmill-walk', name: 'Incline Treadmill Walk', cat: 'cardio', type: 'time', time: 300, equip: ['treadmill'], primary: ['glutes', 'calves'], secondary: ['hamstrings', 'quads'], met: 6,
+  steps: ['Set a brisk walking pace and raise the incline a few steps.', 'Walk tall with a natural arm swing.', 'Let go of the handrails if you can.'],
+  tips: ['Breathing harder but still able to talk is about right.'],
+  mistakes: ['Leaning on the handrails'],
+  anim: { tempo: 1.2, ax: 'pelvis', ease: 'linear', props: [{ type: 'treadmill', x0: -70, x1: 64 }], frames: STRIDE(26, 18) },
+});
+def({
+  id: 'treadmill-run', name: 'Treadmill Intervals', cat: 'cardio', type: 'time', time: 60, equip: ['treadmill'], primary: ['quads', 'calves'], secondary: ['glutes', 'hamstrings'], met: 9.8,
+  steps: ['Warm up at a jog.', 'Speed up to a hard run for the interval.', 'Drop back to a walk or jog to recover between efforts.'],
+  tips: ['Step onto the side rails if you need to stop.'],
+  mistakes: ['Holding on while running fast'],
+  anim: { tempo: 0.7, ax: 'pelvis', ease: 'linear', props: [{ type: 'treadmill', x0: -76, x1: 66 }], frames: [
+    P({ t: 12, ra: [-40, 60], la: [50, 140], rl: [50, -10], ll: [-30, -110], lfo: 60, lift: 4 }),
+    P({ t: 12, ra: [50, 140], la: [-40, 60], rl: [-30, -110], ll: [50, -10], rfo: 60, lift: 4 }),
+  ] },
+});
+def({
+  id: 'elliptical', name: 'Elliptical', cat: 'cardio', type: 'time', time: 300, equip: ['elliptical'], primary: ['quads', 'glutes'], secondary: ['shoulders', 'hamstrings'], met: 5,
+  steps: ['Step onto the pedals and hold the moving handles.', 'Push and pull the handles as your legs stride.', 'Keep your heels down and stand tall.'],
+  tips: ['Pedal backwards now and then to work the hamstrings more.'],
+  mistakes: ['Bouncing on the toes', 'Slumping over the console'],
+  anim: { tempo: 1.4, ax: 'pelvis', ease: 'linear', props: [{ type: 'elliptical', x: 70 }], frames: [
+    P({ t: 6, ra: [40, 90], la: [20, 60], rl: [30, 0], ll: [-14, -30], lift: 8 }),
+    P({ t: 6, ra: [30, 76], la: [30, 76], rl: [10, -12], ll: [10, -12], lift: 14 }),
+    P({ t: 6, ra: [20, 60], la: [40, 90], rl: [-14, -30], ll: [30, 0], lift: 8 }),
+    P({ t: 6, ra: [30, 76], la: [30, 76], rl: [10, -12], ll: [10, -12], lift: 14 }),
+  ] },
+});
+const SPIN = { t: 34, n: 20, y: -92, ra: [25, 119], la: [23, 117] };
+def({
+  id: 'spin-bike', name: 'Bike Ride', cat: 'cardio', type: 'time', time: 300, equip: ['bike'], primary: ['quads'], secondary: ['glutes', 'calves', 'hamstrings'], met: 7,
+  steps: ['Set the seat so your knee is just bent at the bottom of the pedal stroke.', 'Pedal smoothly at a steady rhythm.', 'Add resistance until it feels like a climb.'],
+  tips: ['Push and pull through the whole circle.'],
+  mistakes: ['Seat too low (knees ache)', 'Rocking the hips side to side'],
+  anim: { tempo: 0.9, anchor: 'abs', ease: 'linear', props: [{ type: 'bike', seat: [-4, -78], bars: [66, -110] }], frames: [
+    { ...SPIN, rl: [72, -8], ll: [53, -47] }, { ...SPIN, rl: [85, -34], ll: [46, -16] }, { ...SPIN, rl: [53, -47], ll: [72, -8] }, { ...SPIN, rl: [46, -16], ll: [85, -34] },
+  ] },
+});
+const AIR = { t: 10, n: 6, y: -88 };
+def({
+  id: 'air-bike', name: 'Air Bike Sprint', cat: 'cardio', type: 'time', time: 30, equip: ['airbike'], primary: ['quads', 'shoulders'], secondary: ['glutes', 'chest', 'lats'], met: 12,
+  steps: ['Sit tall and grip the moving handles.', 'Push and pull with your arms as you pedal hard.', 'Go all-out for the sprint, then pedal easy to recover.'],
+  tips: ['The harder you go, the harder the fan pushes back.'],
+  mistakes: ['Only using the legs'],
+  anim: { tempo: 0.8, anchor: 'abs', ease: 'linear', fists: true, props: [{ type: 'bike', seat: [-4, -74], bars: [56, -100], fan: true }], frames: [
+    { ...AIR, ra: [46, 107], la: [-10, 109], rl: [78, -7], ll: [59, -47] }, { ...AIR, ra: [18, 108], la: [18, 108], rl: [91, -31], ll: [52, -17] },
+    { ...AIR, ra: [-10, 109], la: [46, 107], rl: [59, -47], ll: [78, -7] }, { ...AIR, ra: [18, 108], la: [18, 108], rl: [52, -17], ll: [91, -31] },
+  ] },
+});
+def({
+  id: 'rower', name: 'Rowing Machine', cat: 'cardio', type: 'time', time: 300, equip: ['rower'], primary: ['lats', 'quads'], secondary: ['glutes', 'hamstrings', 'biceps', 'lowerback'], met: 7,
+  steps: ['Strap your feet in and grab the handle.', 'Push with the legs first, then lean back, then pull the handle to your ribs.', 'Return in reverse: arms, body, then bend the knees.'],
+  tips: ['Legs, body, arms on the way out; arms, body, legs on the way back.'],
+  mistakes: ['Pulling with the arms before the legs push', 'Hunching forward'],
+  anim: { tempo: 2.2, anchor: 'abs', fists: true, d: [1, 1.6], props: [{ type: 'rower', x0: -90, x1: 112 }, { type: 'box', x0: 92, x1: 104, top: -16 }], frames: [
+    { t: 26, n: 16, x: 36, y: -36, ra: [75, 77], la: [73, 75], rl: [121, 31], ll: [119, 29] },
+    { t: -22, n: -12, x: -10, y: -36, ra: [7, 110], la: [5, 108], rl: [83, 82], ll: [81, 80] },
+  ] },
+});
+def({
+  id: 'ski-erg', name: 'Ski Trainer', cat: 'cardio', type: 'time', time: 60, equip: ['skierg'], primary: ['lats', 'abs'], secondary: ['triceps', 'shoulders', 'glutes'], met: 9,
+  steps: ['Stand facing the machine and grab both handles overhead.', 'Drive the handles down past your hips, hinging and bending the knees.', 'Stand back up and let the arms rise for the next pull.'],
+  tips: ['It’s a crunch and a hinge, not just an arm pull.'],
+  mistakes: ['Squatting too deep', 'Arms bending a lot'],
+  anim: { tempo: 1.4, fists: true, props: [{ type: 'tower', x: 66, h: 220 }], frames: [
+    P({ t: -4, n: -6, ra: [158, 168], la: [156, 166] }),
+    P({ t: 48, n: 34, ra: [10, 30], la: [8, 28], rl: [40, -14], ll: [38, -16] }),
+  ] },
+});
+
+/* ===================== GYM: FREE WEIGHTS, BARS & BENCHES ===================== */
+def({
+  id: 'trap-bar-deadlift', name: 'Trap Bar Deadlift', cat: 'strength', equip: ['trapbar'], primary: ['quads', 'glutes'], secondary: ['hamstrings', 'lowerback', 'traps', 'forearms'], reps: 6, met: 6, weighted: true,
+  steps: ['Stand in the middle of the bar and grip the handles.', 'Sit your hips back with a flat back and chest up.', 'Push the floor away until you stand tall.', 'Lower by bending hips and knees together.'],
+  tips: ['Easier on the lower back than a straight-bar deadlift.'],
+  mistakes: ['Hips shooting up first', 'Rounding the back'],
+  anim: { tempo: 3, hold: 'trapbar', frames: [P({ t: 44, n: 30, ra: [-4, -4], la: [-6, -6], rl: [64, -26], ll: [62, -28] }), P({ t: 0, ra: [-2, -2], la: [-4, -4] })] },
+});
+def({
+  id: 'landmine-press', name: 'Landmine Press', cat: 'strength', equip: ['landmine'], primary: ['shoulders', 'chest'], secondary: ['triceps', 'abs'], reps: 10, met: 4.5, weighted: true,
+  steps: ['Hold the end of the bar at shoulder height in both hands, feet staggered.', 'Press up and forward until your arms are straight.', 'Lower back to your shoulder with control.'],
+  tips: ['Shoulder-friendly: the arc suits most joints.'],
+  mistakes: ['Leaning back to finish the press'],
+  anim: { tempo: 2.4, hold: 'landmine', pivot: 190, fists: true, frames: [
+    P({ t: 8, ra: [20, 150], la: [18, 148], rl: [20, 0], ll: [-14, -14] }),
+    P({ t: 12, ra: [128, 132], la: [126, 130], rl: [20, 0], ll: [-14, -14] }),
+  ] },
+});
+def({
+  id: 'barbell-curl', name: 'Barbell Curl', cat: 'strength', equip: ['barbell'], primary: ['biceps'], secondary: ['forearms'], reps: 10, met: 3.5, weighted: true,
+  steps: ['Hold a fixed or EZ bar with an underhand grip, arms long.', 'Pin your elbows to your sides.', 'Curl the bar up to your shoulders.', 'Lower slowly to straight arms.'],
+  tips: ['An EZ bar is kinder to the wrists.'],
+  mistakes: ['Swinging the hips', 'Elbows drifting forward'],
+  anim: { tempo: 2, hold: 'barbell', frames: [P({ ra: [16, 22], la: [14, 20] }), P({ ra: [14, 150], la: [12, 148] })] },
+});
+def({
+  id: 'incline-db-press', name: 'Incline Dumbbell Press', cat: 'strength', equip: ['dumbbell', 'bench'], primary: ['chest', 'shoulders'], secondary: ['triceps'], reps: 10, met: 5, weighted: true,
+  steps: ['Set the bench to about 30–45° and sit back with a dumbbell in each hand.', 'Start with the weights at the sides of your chest.', 'Press up until the arms are straight over your shoulders.', 'Lower slowly.'],
+  tips: ['Keep your shoulder blades pinned to the bench.'],
+  mistakes: ['Setting the bench too steep (it turns into a shoulder press)'],
+  anim: { tempo: 2.4, anchor: 'abs', hold: 'dumbbells', props: [{ type: 'seat', x0: -26, x1: 20, top: -44, back: [-20, -48, -76, -110] }], frames: [
+    { t: -46, n: -34, y: -58, ra: [-6, 148], la: [-8, 146], rab: [50, 10], lab: [50, 10], rl: [80, 10], ll: [78, 12] },
+    { t: -46, n: -34, y: -58, ra: [150, 154], la: [148, 152], rl: [80, 10], ll: [78, 12] },
+  ] },
+});
+def({
+  id: 'hip-thrust', name: 'Barbell Hip Thrust', cat: 'strength', equip: ['barbell', 'bench'], primary: ['glutes'], secondary: ['hamstrings', 'quads'], reps: 10, met: 5, weighted: true,
+  steps: ['Sit with your upper back against a bench and a padded bar over your hips.', 'Plant your feet flat, about hip-width.', 'Drive your hips up until your body is flat from shoulders to knees.', 'Squeeze, then lower slowly.'],
+  tips: ['Tuck your chin and keep your ribs down at the top.'],
+  mistakes: ['Over-arching the lower back', 'Feet too far away'],
+  anim: { tempo: 2.4, anchor: 'abs', hold: 'barbell', props: [{ type: 'bench', x0: -110, x1: -40, top: -42 }], frames: [
+    { t: -64, n: -40, y: -34, ra: [60, 128], la: [58, 126], rl: [113, 24], ll: [111, 22] },
+    { t: -92, n: -60, x: 6, y: -60, ra: [73, 141], la: [71, 139], rl: [82, 11], ll: [80, 9] },
+  ] },
+});
+def({
+  id: 'split-squat', name: 'Bulgarian Split Squat', cat: 'strength', equip: ['dumbbell', 'bench'], primary: ['quads', 'glutes'], secondary: ['hamstrings', 'adductors'], reps: 10, perSide: true, met: 6, weighted: true,
+  steps: ['Stand a stride in front of a bench and rest one foot on it behind you.', 'Hold dumbbells at your sides.', 'Lower straight down until your back knee nearly touches the floor.', 'Drive up through the front foot. Switch legs after the set.'],
+  tips: ['A slight forward lean puts more work into the glutes.'],
+  mistakes: ['Front foot too close to the bench', 'Front knee caving in'],
+  anim: { tempo: 2.8, hold: 'dumbbells', props: [{ type: 'bench', x0: -124, x1: -76, top: -36 }], frames: [
+    P({ t: 4, ra: [2, 2], la: [-2, -2], rl: [18, 16], ll: [-20, -86], lfo: 60 }),
+    P({ t: 12, ra: [2, 2], la: [-2, -2], rl: [78, -18], ll: [-29, -131], lfo: 40 }),
+  ] },
+});
+def({
+  id: 'dip', name: 'Parallel Bar Dip', cat: 'strength', equip: ['dipbars'], primary: ['triceps', 'chest'], secondary: ['shoulders'], reps: 8, met: 6,
+  steps: ['Grip the bars and press up to straight arms, knees bent behind you.', 'Lower until your upper arms are about level with the bars.', 'Press back up to straight arms.'],
+  tips: ['Lean forward a little for more chest, stay upright for more triceps.'],
+  mistakes: ['Dropping too deep', 'Shrugging'],
+  anim: { tempo: 2.4, anchor: 'hands', ground: 150, props: [{ type: 'dips', y: 0 }], frames: [
+    { t: 6, n: 4, ra: [-6, -4], la: [-8, -6], rl: [10, -70], ll: [8, -72] },
+    { t: 18, n: 12, ra: [-78, 2], la: [-80, 0], rl: [18, -66], ll: [16, -68] },
+  ] },
+});
+def({
+  id: 'hanging-knee-raise', name: 'Hanging Knee Raise', cat: 'core', equip: ['pullupbar'], primary: ['abs', 'hipflexors'], secondary: ['forearms'], reps: 10, met: 4,
+  steps: ['Hang from the bar with straight arms.', 'Draw your knees up toward your chest.', 'Lower them slowly without swinging.'],
+  tips: ['Curl your pelvis up at the top to really hit the abs.'],
+  mistakes: ['Swinging for momentum'],
+  anim: { tempo: 2.4, anchor: 'hands', ground: 238, props: [{ type: 'bar', y: 0 }], frames: [
+    { t: -4, n: 0, ra: [156, 160], la: [154, 158], rl: [4, -6], ll: [0, -10] },
+    { t: 4, n: 4, ra: [160, 164], la: [158, 162], rl: [112, 14], ll: [108, 10] },
+  ] },
+});
+
+/* ===================== GYM: CABLES ===================== */
+def({
+  id: 'cable-pushdown', name: 'Cable Tricep Pushdown', cat: 'strength', equip: ['cable'], primary: ['triceps'], reps: 12, met: 3.5, weighted: true,
+  steps: ['Face the high pulley holding a rope or bar.', 'Pin your elbows to your sides.', 'Push down until your arms are straight.', 'Let it rise slowly to chest height.'],
+  tips: ['Only the forearms move.'],
+  mistakes: ['Elbows drifting forward', 'Leaning over the handle'],
+  anim: { tempo: 2, fists: true, props: [{ type: 'cable', x: 46, y: -220, handle: 'rope' }], frames: [P({ t: 8, ra: [6, 136], la: [4, 134] }), P({ t: 8, ra: [4, 14], la: [2, 12] })] },
+});
+def({
+  id: 'face-pull', name: 'Cable Face Pull', cat: 'strength', equip: ['cable'], primary: ['shoulders', 'traps'], reps: 15, met: 3.5, weighted: true,
+  steps: ['Set the pulley at head height with a rope.', 'Step back holding the rope ends, arms straight.', 'Pull toward your face, elbows high and wide.', 'Return slowly.'],
+  tips: ['Finish with your hands beside your ears.'],
+  mistakes: ['Pulling to the chest', 'Leaning back'],
+  anim: { tempo: 2.2, fists: true, props: [{ type: 'cable', x: 120, y: -150, handle: 'rope' }], frames: [P({ ra: [94, 96], la: [92, 94] }), P({ ra: [96, 172], la: [94, 170], rab: [70, 20], lab: [70, 20] })] },
+});
+def({
+  id: 'cable-crossover', name: 'Cable Crossover', cat: 'strength', equip: ['cable'], primary: ['chest'], secondary: ['shoulders'], reps: 12, met: 4, weighted: true,
+  steps: ['Stand between two high pulleys holding a handle in each hand.', 'Step forward with a slight lean and soft elbows.', 'Sweep your hands down and together in front of your hips.', 'Open back out slowly.'],
+  tips: ['Squeeze your chest as your hands meet.'],
+  mistakes: ['Turning it into a press'],
+  anim: { tempo: 2.4, fists: true, props: [{ type: 'cable', x: -6, y: -210, z: 80, to: 'rHand' }, { type: 'cable', x: -6, y: -210, z: -80, to: 'lHand' }], frames: [
+    P({ t: 14, ra: [110, 118], la: [108, 116], rasw: 70, lasw: 70, rl: [14, 0], ll: [-14, -10] }),
+    P({ t: 14, ra: [60, 66], la: [58, 64], rasw: 2, lasw: 2, rl: [14, 0], ll: [-14, -10] }),
+  ] },
+});
+def({
+  id: 'cable-woodchop', name: 'Cable Woodchop', cat: 'core', equip: ['cable'], primary: ['obliques'], secondary: ['abs', 'shoulders'], reps: 10, perSide: true, met: 4, weighted: true,
+  steps: ['Stand side-on to a high pulley, holding the handle in both hands.', 'Pull it down and across your body to the opposite hip, turning your chest.', 'Return slowly. Switch sides after the set.'],
+  tips: ['Rotate through your trunk and pivot the back foot.'],
+  mistakes: ['Pulling only with the arms'],
+  anim: { tempo: 2.2, fists: true, props: [{ type: 'cable', x: -40, y: -210, z: -70, to: 'hands', handle: 'grip' }], frames: [
+    P({ t: 0, tw: -40, ra: [150, 156], la: [148, 154], rab: [-20, -20], lab: [30, 30] }),
+    P({ t: 14, tw: 40, ra: [30, 40], la: [28, 38], rab: [30, 30], lab: [-20, -20], rl: [16, -10], ll: [-6, -6] }),
+  ] },
+});
+
+/* ===================== GYM: FUNCTIONAL ===================== */
+def({
+  id: 'sled-push', name: 'Sled Push', cat: 'cardio', type: 'time', time: 30, equip: ['sled'], primary: ['quads', 'glutes'], secondary: ['calves', 'shoulders', 'abs'], met: 10,
+  steps: ['Grip the sled poles with straight arms, body leaning in.', 'Drive the sled with short, powerful steps.', 'Keep your back flat and hips low.'],
+  tips: ['Push through the balls of your feet.'],
+  mistakes: ['Standing up too tall', 'Long, slow strides'],
+  anim: { tempo: 0.9, ax: 'pelvis', fists: true, props: [{ type: 'sled', x: 104, y: -96 }], frames: [
+    P({ t: 52, n: 34, ra: [118, 124], la: [116, 122], rl: [72, -6], ll: [-30, -50], lfo: 50 }),
+    P({ t: 52, n: 34, ra: [118, 124], la: [116, 122], rl: [-30, -50], ll: [72, -6], rfo: 50 }),
+  ] },
+});
+def({
+  id: 'wall-ball', name: 'Wall Ball', cat: 'cardio', equip: ['medball'], primary: ['quads', 'shoulders'], secondary: ['glutes', 'abs', 'triceps'], reps: 15, met: 8,
+  steps: ['Hold the ball at your chest, feet shoulder-width.', 'Squat down with your chest up.', 'Drive up and throw the ball high against the wall.', 'Catch it and sink straight into the next squat.'],
+  tips: ['Use your legs to launch the ball.'],
+  mistakes: ['Throwing with only the arms', 'Shallow squats'],
+  anim: { tempo: 1.8, hold: 'ball', props: [{ type: 'wall', x: 96, side: 'right' }], frames: [
+    P({ t: 30, n: 10, ra: [20, 150], la: [18, 148], rl: [86, -26], ll: [84, -28] }),
+    P({ t: 2, n: -10, ra: [160, 166], la: [158, 164], rfo: 60, lfo: 60 }),
+  ] },
+});
+def({
+  id: 'battle-rope', name: 'Battle Rope Waves', cat: 'cardio', type: 'time', time: 30, equip: ['battlerope'], primary: ['shoulders'], secondary: ['abs', 'forearms', 'quads'], met: 10,
+  steps: ['Hold a rope end in each hand in a half-squat.', 'Whip your arms up and down fast, alternating sides.', 'Keep the waves running all the way to the anchor.'],
+  tips: ['Stay low and keep breathing.'],
+  mistakes: ['Standing up straight', 'Using only the wrists'],
+  anim: { tempo: 0.5, fists: true, props: [{ type: 'anchor', x: 230, y: -12, kind: 'rope' }], frames: [
+    P({ t: 24, n: 10, ra: [70, 100], la: [34, 50], rl: [46, -20], ll: [44, -22] }),
+    P({ t: 24, n: 10, ra: [34, 50], la: [70, 100], rl: [46, -20], ll: [44, -22] }),
+  ] },
+});
+def({
+  id: 'sandbag-squat', name: 'Sandbag Bear-Hug Squat', cat: 'strength', equip: ['sandbag'], primary: ['quads', 'glutes'], secondary: ['abs', 'lowerback', 'biceps'], reps: 10, met: 6, weighted: true,
+  steps: ['Hug the sandbag tight to your chest.', 'Squat down between your knees, chest up.', 'Stand up tall, squeezing the bag.'],
+  tips: ['A great way to learn to brace your core.'],
+  mistakes: ['Letting the bag pull you forward'],
+  anim: { tempo: 2.6, hold: 'sandbag', frames: [
+    P({ t: 4, ra: [40, 120], la: [38, 118], rab: [30, 10], lab: [30, 10], rl: [2, 0], ll: [2, 0] }),
+    P({ t: 30, ra: [56, 130], la: [54, 128], rab: [30, 10], lab: [30, 10], rl: [86, -26], ll: [84, -28] }),
+  ] },
+});
+def({
+  id: 'box-jump', name: 'Box Jump', cat: 'cardio', equip: ['plyobox'], primary: ['quads', 'glutes'], secondary: ['calves', 'hamstrings'], reps: 8, met: 8,
+  steps: ['Stand facing the box about a foot away.', 'Swing your arms and jump up onto the box.', 'Land softly in a squat with your whole foot on the box.', 'Stand up, then step back down.'],
+  tips: ['Step down, don’t jump down.'],
+  mistakes: ['Landing on the edge with your heels hanging off', 'Choosing a box that’s too high'],
+  anim: { tempo: 2.4, d: [1, 0.6, 1, 1.2], props: [{ type: 'box', x0: 60, x1: 120, top: -56 }], frames: [
+    P({ t: 34, ra: [-40, -30], la: [-44, -34], rl: [80, -26], ll: [78, -28] }),
+    P({ x: 40, t: 20, ra: [130, 140], la: [128, 138], rl: [100, 10], ll: [98, 8], lift: 74 }),
+    P({ x: 84, t: 30, ra: [70, 90], la: [68, 88], rl: [84, -24], ll: [82, -26], lift: 56 }),
+    P({ x: 84, ra: [6, 10], la: [-4, 0], lift: 56 }),
+  ] },
+});
+def({
+  id: 'trx-row', name: 'Suspension Row', cat: 'strength', equip: ['trx'], primary: ['lats'], secondary: ['biceps', 'traps', 'abs'], reps: 12, met: 4,
+  steps: ['Hold the handles and walk your feet forward until you lean back with straight arms.', 'Keep your body in a straight plank.', 'Row your chest up to the handles.', 'Lower slowly.'],
+  tips: ['Walk your feet further forward to make it harder.'],
+  mistakes: ['Hips sagging', 'Shrugging'],
+  anim: { tempo: 2.4, fists: true, props: [{ type: 'anchor', x: 140, y: -240 }], frames: [
+    P({ t: -40, n: -36, ra: [128, 130], la: [126, 128], rl: [38, 38], ll: [36, 36], rfo: 70, lfo: 70 }),
+    P({ t: -34, n: -30, ra: [40, 140], la: [38, 138], rl: [34, 34], ll: [32, 32], rfo: 74, lfo: 74 }),
+  ] },
+});
+def({
+  id: 'band-pull-apart', name: 'Band Pull-Apart', cat: 'strength', equip: ['bands'], primary: ['shoulders', 'traps'], reps: 15, met: 3,
+  steps: ['Hold a light band in front of you at shoulder height, arms straight.', 'Pull it apart until it touches your chest.', 'Return slowly.'],
+  tips: ['Great between sets of pressing.'],
+  mistakes: ['Shrugging', 'Bending the elbows a lot'],
+  anim: { tempo: 2, hold: 'band', fists: true, frames: [P({ ra: [90, 92], la: [88, 90], rasw: 6, lasw: 6 }), P({ ra: [88, 92], la: [86, 90], rasw: 88, lasw: 88 })] },
+});
+def({
+  id: 'ab-wheel', name: 'Ab Wheel Rollout', cat: 'core', equip: ['abwheel'], primary: ['abs'], secondary: ['lats', 'shoulders', 'lowerback'], reps: 8, met: 5,
+  steps: ['Kneel with the wheel under your shoulders.', 'Brace your abs and roll forward as far as you can control.', 'Pull back with your abs to the start.'],
+  tips: ['Squeeze your glutes so your lower back doesn’t sag.'],
+  mistakes: ['Hips sagging at full stretch', 'Rolling out too far too soon'],
+  anim: { tempo: 2.8, hold: 'abwheel', lv: ['rHand', 'rKnee'], ax: 'rKnee', props: [{ type: 'mat' }], frames: [
+    { t: 46, n: 56, ra: [0, 0], la: [-2, -2], rl: [-10, -100], ll: [-12, -102], rfo: 80, lfo: 80 },
+    { t: 64, n: 74, ra: [128, 130], la: [126, 128], rl: [-50, -98], ll: [-52, -100], rfo: 80, lfo: 80 },
+  ] },
+});
+def({
+  id: 'foam-roll', name: 'Foam Roll: Upper Back', cat: 'mobility', type: 'time', time: 60, equip: ['foamroller'], primary: ['traps', 'lowerback'], secondary: ['lats'], met: 2,
+  steps: ['Lie with the roller under your upper back, knees bent, hands behind your head.', 'Lift your hips slightly and roll slowly from mid-back to shoulders.', 'Pause on tight spots and breathe.'],
+  tips: ['Keep it off your lower back and neck.'],
+  mistakes: ['Rolling fast', 'Rolling the lower back'],
+  anim: { tempo: 4, anchor: 'abs', props: [{ type: 'roller', follow: 'shoulder', under: 18, dx: 6 }, { type: 'mat' }], frames: [
+    { t: -72, n: -60, x: -10, y: -40, ra: [150, 250], la: [148, 248], rl: [118, 2], ll: [116, 0] },
+    { t: -80, n: -66, x: 8, y: -38, ra: [150, 250], la: [148, 248], rl: [130, 18], ll: [128, 16] },
+  ] },
+});
 /* ===================== MASCOT (not listed) ===================== */
 const mascot = (o) => def({ hidden: true, cat: 'default', primary: [], steps: [], ...o });
 mascot({ id: 'wave', name: 'Hello', anim: { tempo: 1.1, frames: [P({ ra: [150, 175], la: [-4, 0] }), P({ ra: [150, 215], la: [-4, 0] })] } });
