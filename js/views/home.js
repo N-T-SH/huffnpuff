@@ -1,7 +1,7 @@
 // Huff n Puff — Today screen.
 import * as store from '../store.js';
 import * as stats from '../stats.js';
-import { getWorkout, estimateMinutes, allWorkouts, fitsMe, suitScore, adaptWorkout } from '../workouts.js';
+import { getWorkout, estimateMinutes, allWorkouts, fitsMe, suitScore, adaptWorkout, hasGym, where, kitNow, plannedFor } from '../workouts.js';
 import { esc, icon, greeting, thumb, relDay, dur, $, toast } from '../ui.js';
 import { meId } from '../cast.js';
 import { ring } from '../charts.js';
@@ -29,10 +29,9 @@ export function workoutCard(w, { wide = false } = {}) {
 }
 
 function todaysPick() {
-  const plan = store.get('plan') || {};
   const dow = new Date().getDay();
   const doneToday = stats.sessions().some((s) => stats.dayKey(s.start) === stats.dayKey(Date.now()));
-  const id = plan[dow];
+  const id = plannedFor(dow); // the gym session, or its home counterpart
   return { id, w: id ? getWorkout(id) : null, doneToday };
 }
 
@@ -54,7 +53,7 @@ export const view = {
       hero = `<div class="hero rest"><div class="hero-content"><div class="kicker">Today</div><h2>Nice work! ✨</h2><div class="meta">You trained today. Recover, hydrate, repeat.</div>
         <button class="btn" data-go="/workout/mobility-flow">${icon('sparkle')} Gentle stretch</button></div>${thumb('meditate', '', { bare: true })}</div>`;
     } else if (w) {
-      hero = `<div class="hero"><div class="hero-content"><div class="kicker">Today’s plan</div><h2>${esc(w.name)}</h2><div class="meta">${estimateMinutes(w)} min · ${w.items.length} moves · ${esc(w.focus)}</div>
+      hero = `<div class="hero"><div class="hero-content"><div class="kicker">Today’s plan${hasGym() ? (where() === 'home' ? ' · at home' : ' · at the gym') : ''}</div><h2>${esc(w.name)}</h2><div class="meta">${estimateMinutes(w)} min · ${w.items.length} moves · ${esc(w.focus)}</div>
         <button class="btn" data-go="/play/${encodeURIComponent(w.id)}">${icon('play')} Start</button></div>${thumb(w.items[0].ex, '', { bare: true })}</div>`;
     } else {
       hero = `<div class="hero rest"><div class="hero-content"><div class="kicker">Rest day</div><h2>Recharge 🌿</h2><div class="meta">No session planned. Fancy a quick stretch?</div>
@@ -95,8 +94,9 @@ export const view = {
       if (recent.length >= 3) break;
     }
     // quick hits: short ones that suit you (equipment, level, limits), best matches for your goal first
-    const quick = allWorkouts().filter((x) => estimateMinutes(x) <= 14 && fitsMe(x, profile))
-      .sort((a, b) => suitScore(b, profile) - suitScore(a, profile)).slice(0, 6).map((x) => adaptWorkout(x));
+    const here = { ...profile, equipment: kitNow() };
+    const quick = allWorkouts().filter((x) => estimateMinutes(x) <= 14 && fitsMe(x, here))
+      .sort((a, b) => suitScore(b, here) - suitScore(a, here)).slice(0, 6).map((x) => adaptWorkout(x));
     // your favourites, newest saved first
     const favs = [...(store.get('favorites') || [])].reverse().map(getWorkout).filter(Boolean);
     const tip = TIPS[Math.floor(Date.now() / 864e5) % TIPS.length];
@@ -108,6 +108,7 @@ export const view = {
         <div class="grow"><div class="muted small bold">${greeting()}</div><h1>${esc(profile.name || 'Champ')}</h1></div>
         ${streak ? `<span class="pill y" title="Day streak">🔥 ${streak}</span>` : ''}
       </div>
+      ${hasGym() ? `<div class="seg where mb" id="where" role="group" aria-label="Where are you training?">${[['gym', '🏢 Gym'], ['home', '🏠 Home']].map(([k, l]) => `<button class="${where() === k ? 'on' : ''}" data-where="${k}" aria-pressed="${where() === k}">${l}</button>`).join('')}</div>` : ''}
       ${hero}
       <div class="card mt">
         <div class="row between mb"><div><h3>This week</h3><div class="muted small">${week.days} of ${goal} workout days</div></div>
@@ -133,6 +134,13 @@ export const view = {
     </div>`;
   },
   mount(root, _p, query) {
+    // gym or home: the plan stays put, its sessions follow you
+    root.querySelectorAll('[data-where]').forEach((b) => (b.onclick = async () => {
+      if (where() === b.dataset.where) return;
+      await store.setSetting('where', b.dataset.where);
+      toast(b.dataset.where === 'home' ? 'Home sessions from your plan' : 'Back to your gym sessions', { icon: b.dataset.where === 'home' ? '🏠' : '🏢' });
+      go('/', { replace: true });
+    }));
     root.addEventListener('click', (e) => {
       const b = e.target.closest('[data-go]');
       if (b) { e.preventDefault(); e.stopPropagation(); go(b.dataset.go); }

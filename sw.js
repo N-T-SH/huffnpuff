@@ -1,5 +1,5 @@
 // Huff n Puff service worker — offline-first app shell.
-const VERSION = 'pulse-v2.7.0';
+const VERSION = 'pulse-v2.8.0';
 const ASSETS = [
   './',
   './index.html',

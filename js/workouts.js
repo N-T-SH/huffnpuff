@@ -286,7 +286,7 @@ const owns = (ex, owned) => ex.equip.some((q) => q === 'none' || q === 'mat' || 
 // safe stand-ins for a move, best first: most muscles in common, then the same part of the body,
 // then the same kind of move; nothing to avoid, nothing needing kit you don't have, no thumbs-down
 // moves, and moves already in the workout (used) only as a last resort
-export function alternativesFor(exId, { avoid = avoided(), owned = store.get('profile')?.equipment || [], used = new Set(), n = 3 } = {}) {
+export function alternativesFor(exId, { avoid = avoided(), owned = kitNow(), used = new Set(), n = 3 } = {}) {
   const ex = getEx(exId);
   if (!ex) return [];
   const disliked = store.settings().moveFeedback || {};
@@ -346,9 +346,10 @@ function applySwaps(w) {
 // a copy of the workout with every move the user should avoid swapped for a safe stand-in; gym sessions
 // also swap moves that need kit the user doesn't have (or switched off) for the closest thing they do
 const myKit = () => store.get('profile')?.equipment || [];
-export function adaptWorkout(w, ids = limits(), owned = myKit()) {
+export function adaptWorkout(w, ids = limits(), owned = kitNow()) {
   if (!w) return w;
   const avoid = avoided(ids);
+  // gym sessions flex around kit you've switched off (home ones only ever ask for kit you have)
   const missing = (it) => w.gym && !owns(getEx(it.ex) || { equip: ['none'] }, owned);
   if (!w.items.some((it) => avoid.has(it.ex) || missing(it))) return w;
   const used = new Set(w.items.map((it) => it.ex));
@@ -367,6 +368,51 @@ export function adaptWorkout(w, ids = limits(), owned = myKit()) {
 // someone with a gym's worth of kit (beyond what fits at home)
 const HOME = ['dumbbell', 'kettlebell', 'barbell', 'bench', 'pullupbar', 'rope'];
 export const hasGym = (owned = myKit()) => owned.filter((q) => GYM_KIT.includes(q) && !HOME.includes(q)).length >= 6;
+
+/* ---------- gym or home: one plan, two places ----------
+   Gym-goers can flip to home sessions for a day (or a week) without touching their plan: each planned
+   session is shown as its counterpart for the place they're training, using that place's kit. */
+export const HOME_KIT = ['dumbbell', 'kettlebell', 'barbell', 'bench', 'pullupbar', 'chair', 'rope', 'bands', 'trx', 'abwheel', 'foamroller', 'plyobox'];
+export const homeKit = () => store.get('profile')?.homeEquipment || [];
+export const where = () => (hasGym() ? store.settings().where || 'gym' : 'home');
+// the kit you have where you're training right now
+export const kitNow = () => (hasGym() && where() === 'home' ? homeKit() : myKit());
+// stand-ins for a session at the other place, best first: same focus, similar level and length
+function counterparts(id, place) {
+  const w = W.find((x) => x.id === id);
+  if (!w || !hasGym() || !!w.gym === (place === 'gym')) return [id];
+  const kit = place === 'gym' ? myKit() : homeKit();
+  const lv = LEVELS.indexOf(w.level || 'beginner');
+  const mins = estimateMinutes(w);
+  const pool = W.filter((x) => !!x.gym === (place === 'gym') && canDo(x, kit) && LEVELS.indexOf(x.level || 'beginner') <= lv + 1)
+    .map((x) => ({ x, sc: (x.focus === w.focus ? 10 : 0) - Math.abs(LEVELS.indexOf(x.level || 'beginner') - lv) * 2 - Math.abs(estimateMinutes(x) - mins) / 10 }))
+    .sort((a, b) => b.sc - a.sc);
+  if (!pool.length) return [id];
+  // close enough to stand in, so the plan can spread the week across them
+  return pool.filter((p) => p.sc >= pool[0].sc - 4).map((p) => p.x.id);
+}
+// the whole plan for the place you're training: each session's best stand-in, without the same home
+// workout landing on two days when there's a decent alternative (push and pull days, say)
+export function placedPlan(place = where()) {
+  const plan = store.get('plan') || {};
+  const out = {};
+  const used = new Set();
+  for (const d of Object.keys(plan).map(Number).sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))) {
+    if (!plan[d]) continue;
+    const opts = counterparts(plan[d], place);
+    out[d] = opts.find((id) => !used.has(id)) || opts[0];
+    used.add(out[d]);
+  }
+  return out;
+}
+// the session to do instead of a planned one, at the place you're training
+export function placeFor(id, place = where()) {
+  const plan = store.get('plan') || {};
+  const day = Object.keys(plan).find((d) => plan[d] === id);
+  return day != null ? placedPlan(place)[day] : counterparts(id, place)[0];
+}
+// the planned session for a weekday, where you're training today
+export const plannedFor = (day) => placedPlan()[day] || null;
 
 /* ---------- fit to the user: equipment, level, goal ---------- */
 const LEVELS = ['beginner', 'intermediate', 'advanced'];
@@ -417,7 +463,11 @@ export function warmupFor(w, ids = limits()) {
 export const PACES = { gentle: { label: 'Gentle', per: 0.5 }, steady: { label: 'Steady', per: 1 }, bold: { label: 'Bold', per: 1.5 } };
 export const MAX_LEVEL = 12;
 const progOn = () => store.settings().progOn !== false;
-export const plannedIds = () => new Set(Object.values(store.get('plan') || {}).filter(Boolean));
+// planned sessions, and what they become at home or at the gym (both level up)
+export const plannedIds = () => {
+  const ids = Object.values(store.get('plan') || {}).filter(Boolean);
+  return new Set([...ids, ...ids.map((id) => placeFor(id, 'gym')), ...ids.map((id) => placeFor(id, 'home'))]);
+};
 export const levelRec = (id) => (store.get('levels') || {})[id] || { level: 0, credit: 0, weeks: 0 };
 function weekKey(t) {
   const d = new Date(t); d.setHours(0, 0, 0, 0);

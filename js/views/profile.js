@@ -2,9 +2,9 @@
 import * as store from '../store.js';
 import * as stats from '../stats.js';
 import { ClayPlayer } from '../clay.js';
-import { getEx } from '../exercises.js';
+import { getEx, EQUIPMENT } from '../exercises.js';
 import { equipPicker, bindEquipPicker } from './equip-picker.js';
-import { allWorkouts, getWorkout, generatePlan, estimateMinutes, LIMITS } from '../workouts.js';
+import { allWorkouts, getWorkout, generatePlan, estimateMinutes, LIMITS, HOME_KIT, hasGym, placedPlan, where } from '../workouts.js';
 import { esc, icon, $, $$, sheet, toast, confirmDialog, stepper, bindSteppers } from '../ui.js';
 import { go } from '../app.js';
 import { say, unlock, deviceVoices, naturalVoiceReady, naturalVoices, reloadVoice } from '../audio.js';
@@ -32,6 +32,7 @@ export const view = {
     const p = store.get('profile') || {};
     const s = store.settings();
     const plan = store.get('plan') || {};
+    const placed = placedPlan();
     const t = stats.totals();
     const order = [1, 2, 3, 4, 5, 6, 0];
     return `<div class="view settings">
@@ -46,8 +47,9 @@ export const view = {
       </div>
 
       <div class="section"><div class="section-h"><h2>Weekly plan</h2><button class="link" id="regen">Rebuild</button></div>
+        ${hasGym() && where() === 'home' ? '<p class="muted small mb">Showing your home sessions. Switch back to the gym on the Today screen.</p>' : ''}
         <div class="card">${order.map((d) => {
-          const w = plan[d] ? getWorkout(plan[d]) : null;
+          const w = plan[d] ? getWorkout(placed[d] || plan[d]) : null; // shown for where you're training
           return `<button class="li" data-day="${d}"><span class="set-ic" style="background:${w ? w.color : 'var(--track)'};color:${w ? '#fff' : 'var(--muted)'}">${w ? w.emoji : '·'}</span><div class="li-main"><div class="li-title">${DAY_NAMES[d]}</div><div class="li-sub">${w ? `${esc(w.name)} · ${estimateMinutes(w)} min` : 'Rest day'}</div></div>${icon('chev', 'chev')}</button>`;
         }).join('')}</div></div>
 
@@ -169,12 +171,22 @@ export const view = {
         });
       } else if (k === 'equip') {
         const sel = new Set(p.equipment || []);
+        const home = new Set(p.homeEquipment || []);
+        // what you have at home, for days you switch the plan to home sessions
+        const homeChips = () => `<div class="muted tiny bold">AT HOME I HAVE</div><p class="muted small">Used when you switch to home sessions on the Today screen.</p>
+          <div class="chips av-chips">${HOME_KIT.map((k) => `<button class="chip ${home.has(k) ? 'on' : ''}" data-home="${k}">${esc(EQUIPMENT[k])}</button>`).join('')}</div>`;
         sheet(`<div class="dialog"><h3>Your equipment</h3><p class="muted small">Workouts only use what’s switched on. Gym sessions swap out anything you turn off.</p>
-          <div>${equipPicker(sel)}</div><button class="btn primary block mt" id="eqSave">Save</button></div>`, {
+          <div>${equipPicker(sel)}</div><div class="mt" id="homeKit" ${hasGym([...sel]) ? '' : 'hidden'}>${homeChips()}</div><button class="btn primary block mt" id="eqSave">Save</button></div>`, {
           onMount(el, close) {
-            bindEquipPicker(el, sel);
+            const homeBox = $('#homeKit', el);
+            const bindHome = () => $$('[data-home]', homeBox).forEach((b) => (b.onclick = () => {
+              if (home.has(b.dataset.home)) home.delete(b.dataset.home); else home.add(b.dataset.home);
+              b.classList.toggle('on', home.has(b.dataset.home));
+            }));
+            bindHome();
+            bindEquipPicker(el, sel, () => { homeBox.hidden = !hasGym([...sel]); });
             $('#eqSave', el).onclick = async () => {
-              const np = { ...p, equipment: [...sel] };
+              const np = { ...p, equipment: [...sel], homeEquipment: [...home] };
               await store.set('profile', np);
               await close();
               const days = Object.keys(store.get('plan') || {}).map(Number);

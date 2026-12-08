@@ -2,6 +2,11 @@
 // Every push adds or extends an entry: patch (x.y.Z) for fixes and polish, minor (x.Y.0) for new
 // features, major (X.0.0) for a big change in what the app is (like the rename to Huff n Puff).
 export const CHANGELOG = [
+  { v: '2.8.0', date: '2026-12-08', title: 'Gym or home', notes: [
+    'A Gym / Home switch at the top of Today: flip to home sessions any day without touching your plan',
+    'At home, each planned gym session becomes the closest home workout for the kit you have, and two gym days won’t turn into the same home workout',
+    'Tell the app what you have at home under You → Equipment',
+  ] },
   { v: '2.7.0', date: '2026-12-07', title: 'The gym floor', notes: [
     '“I train at a gym” selects a full gym’s kit in one tap; switch off anything yours doesn’t have',
     '44 new moves: leg press, lat pulldown, cable rows and crossovers, chest and shoulder machines, Smith squats, dips, trap bar deadlifts, sled pushes, wall balls, battle ropes, box jumps, rowers, bikes, treadmills and more, each with its own clay machine',

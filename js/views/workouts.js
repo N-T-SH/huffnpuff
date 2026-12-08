@@ -1,6 +1,6 @@
 // Huff n Puff — workout catalogue and workout detail.
 import * as store from '../store.js';
-import { allWorkouts, getWorkout, estimateMinutes, workoutMuscles, equipmentFor, canDo, workoutExercises, fitsMe, suitScore, warmupFor, cooldownFor, swapMove, resetSwaps } from '../workouts.js';
+import { allWorkouts, getWorkout, estimateMinutes, workoutMuscles, equipmentFor, canDo, workoutExercises, fitsMe, suitScore, kitNow, placedPlan, warmupFor, cooldownFor, swapMove, resetSwaps } from '../workouts.js';
 import { pickSwap } from '../swap.js';
 import { encodeWorkout } from './shared.js';
 import { siteURL } from '../sharecard.js';
@@ -21,11 +21,11 @@ let onlyMine = false;
 
 function filtered() {
   const profile = store.get('profile') || {};
-  const owned = profile.equipment || [];
+  const owned = kitNow(); // gym kit, or your home kit when you've switched to home
   const favs = new Set(store.get('favorites') || []);
   const list = allWorkouts().filter((w) => {
     if (onlyMine && !canDo(w, owned)) return false;
-    if (filter === 'foryou') return fitsMe(w, profile);
+    if (filter === 'foryou') return fitsMe(w, { ...profile, equipment: owned });
     if (filter === 'all') return true;
     if (filter === 'quick') return estimateMinutes(w) <= 12;
     if (filter === 'mine') return !w.builtin;
@@ -236,8 +236,9 @@ export const detailView = {
 function pickDay(w) {
   const names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const plan = store.get('plan') || {};
+  const placed = placedPlan();
   sheet(`<div class="dialog"><h3>Which day?</h3><div class="list">${names.map((n, i) => {
-    const cur = plan[i] ? getWorkout(plan[i]) : null;
+    const cur = plan[i] ? getWorkout(placed[i] || plan[i]) : null;
     return `<button class="li" data-d="${i}"><div class="li-main"><div class="li-title">${n}</div><div class="li-sub">${cur ? 'Currently: ' + esc(cur.name) : 'Rest day'}</div></div></button>`;
   }).join('')}</div></div>`, {
     onMount(el, close) {

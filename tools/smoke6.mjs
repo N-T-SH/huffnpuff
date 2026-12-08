@@ -38,5 +38,26 @@ await click('#start');
 await p.waitForTimeout(6000);
 console.log('playing:', (await p.locator('.p-name').first().textContent()).trim());
 await shot('g3-player');
+// gym ↔ home: the plan stays the same, the sessions follow where you train
+await p.evaluate(() => (location.hash = '#/me')); await p.waitForTimeout(600);
+await click('[data-row="equip"]');
+await click('[data-home="dumbbell"]'); await click('[data-home="pullupbar"]'); await click('[data-home="bench"]');
+await click('#eqSave'); await p.waitForTimeout(400);
+await click('[data-a="no"]'); // keep the plan as it is
+// make sure today has a session to swap
+await p.evaluate(async () => { const st = await import('/js/store.js'); await st.set('plan', { ...st.get('plan'), [new Date().getDay()]: 'gym-pull' }); });
+const planBefore = await p.evaluate(async () => JSON.stringify((await import('/js/store.js')).get('plan')));
+await p.evaluate(() => (location.hash = '#/')); await p.waitForTimeout(800);
+const today = async () => (await p.locator('.hero h2').first().textContent().catch(() => '—')).trim();
+console.log('gym today:', await today(), '· switch shown:', await p.locator('#where').count());
+await click('[data-where="home"]'); await p.waitForTimeout(800);
+console.log('home today:', await today(), '· kicker:', (await p.locator('.hero .kicker').first().textContent().catch(() => '')).trim());
+await shot('g4-home');
+const mapped = await p.evaluate(async () => { const m = await import('/js/workouts.js'); const plan = (await import('/js/store.js')).get('plan'); return Object.values(plan).map((id) => `${id}→${m.placeFor(id)}`).join(' · '); });
+console.log('plan at home:', mapped);
+await click('[data-where="gym"]'); await p.waitForTimeout(800);
+console.log('back at gym:', await today());
+const planAfter = await p.evaluate(async () => JSON.stringify((await import('/js/store.js')).get('plan')));
+console.log('plan unchanged:', planBefore === planAfter);
 console.log(errors.length ? errors.join('\n') : 'NO ERRORS');
 await b.close();
