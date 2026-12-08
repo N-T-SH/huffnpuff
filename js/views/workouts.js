@@ -92,7 +92,7 @@ function itemLine(w, it) {
   } else meta = `${it.sets} × ${it.reps} reps${ex.perSide ? ' / side' : ''}`;
   // tap the row to read about the move; the swap button trades it for a stand-in
   const swap = it._i != null ? `<button class="icon-btn swap-btn" data-swap="${it._i}" data-ex="${ex.id}" aria-label="Swap ${esc(ex.name)}">${icon('swap')}</button>` : icon('chev', 'chev');
-  return `<a class="li" href="#/exercise/${ex.id}"><div class="li-thumb">${thumb(ex.id)}</div><div class="li-main"><div class="li-title">${esc(ex.name)}</div><div class="li-sub">${meta} · ${ex.primary.map((m) => MUSCLES[m]).join(', ')}</div></div>${swap}</a>`;
+  return `<a class="li" href="#/exercise/${ex.id}"><div class="li-thumb">${thumb(ex.id)}</div><div class="li-main"><div class="li-title">${esc(ex.name)}</div><div class="li-sub">${meta} · ${esc(ex.machine || ex.primary.map((m) => MUSCLES[m]).join(', '))}</div></div>${swap}</a>`;
 }
 
 export const detailView = {

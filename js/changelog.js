@@ -2,6 +2,11 @@
 // Every push adds or extends an entry: patch (x.y.Z) for fixes and polish, minor (x.Y.0) for new
 // features, major (X.0.0) for a big change in what the app is (like the rename to Huff n Puff).
 export const CHANGELOG = [
+  { v: '2.8.1', date: '2026-12-08', title: 'Which machine?', notes: [
+    'Gym moves now name the exact machine or station, and how to set up cables (pulley height and handle)',
+    'Shown on the move’s page, in workout lists and under the move’s name during a workout',
+    'Search the Moves tab by machine name',
+  ] },
   { v: '2.8.0', date: '2026-12-08', title: 'Gym or home', notes: [
     'A Gym / Home switch at the top of Today: flip to home sessions any day without touching your plan',
     'At home, each planned gym session becomes the closest home workout for the kit you have, and two gym days won’t turn into the same home workout',

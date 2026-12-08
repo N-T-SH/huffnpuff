@@ -23,7 +23,7 @@ function matches(ex) {
   if (muscle && !ex.primary.includes(muscle) && !ex.secondary.includes(muscle)) return false;
   if (equip && !ex.equip.includes(equip)) return false;
   if (q) {
-    const hay = (ex.name + ' ' + ex.primary.map((m) => MUSCLES[m]).join(' ') + ' ' + ex.equip.map((e) => EQUIPMENT[e]).join(' ')).toLowerCase();
+    const hay = (ex.name + ' ' + ex.primary.map((m) => MUSCLES[m]).join(' ') + ' ' + ex.equip.map((e) => EQUIPMENT[e]).join(' ') + ' ' + (ex.machine || '')).toLowerCase();
     return q.toLowerCase().split(/\s+/).every((t) => hay.includes(t));
   }
   return true;
@@ -161,6 +161,7 @@ export const detailView = {
         ${ex.equip.filter((e) => e !== 'mat').map((e) => `<span class="pill y">${esc(EQUIPMENT[e])}</span>`).join('')}
         <span class="pill t">${icon('fire')} ~${ex.met} MET</span>
       </div>
+      ${ex.machine ? `<div class="card tight mt row gap"><span style="font-size:24px">🏋️</span><div class="grow small"><div class="muted tiny bold">USE</div><b>${esc(ex.machine)}</b></div></div>` : ''}
       <div class="seg mt" id="tabs2">${[['how', 'How to'], ['muscles', 'Muscles'], ['history', 'History']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-t="${k}">${l}</button>`).join('')}</div>
       <div class="card mt" id="tabBody"></div>
       <button class="btn primary big block mt" id="solo">${icon('play')} Practice this move</button>

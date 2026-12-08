@@ -330,6 +330,8 @@ function paint() {
   else if (st.kind === 'set' && !st.isTime) sub = `${ex.perSide ? 'Per side · ' : ''}${ex.primary.map((m) => MUSCLES[m]).join(', ')}`;
   else if (st.kind === 'set') sub = `${st.sets > 1 ? `Set ${st.set + 1} of ${st.sets} · ` : ''}${ex.primary.map((m) => MUSCLES[m]).join(', ')}`;
   else sub = ex.primary.map((m) => MUSCLES[m]).join(' · ');
+  // gym kit: say which machine or station, so you know where to go
+  if (ex.machine && st.kind !== 'rest' && st.kind !== 'ready') sub = `${ex.machine} · ${sub}`;
   if (st.kind === 'rest') {
     // rest: one clear "up next" (the footer line would only repeat it)
     const nx = upcoming();

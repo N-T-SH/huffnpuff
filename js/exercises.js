@@ -1110,6 +1110,27 @@ mascot({ id: 'flex', name: 'Strong', anim: { tempo: 1.6, frames: [P({ ra: [92, 1
 // move feedback report). They stay defined so past sessions still show their names.
 export const ARCHIVED = [];
 for (const e of EX) if (ARCHIVED.includes(e.id)) e.archived = true;
+// The exact machine or station (and how to set it up) for moves done on gym kit, so you know what to
+// walk over to. Shown on the move's page, in workout lists and in the player.
+const MACHINE = {
+  'leg-press': '45° leg press', 'leg-extension': 'Leg extension machine', 'leg-curl': 'Prone leg curl machine',
+  'seated-calf': 'Seated calf machine', 'hip-abduction': 'Abductor machine', 'hip-adduction': 'Adductor machine',
+  'glute-kickback': 'Hip / glute machine', 'chest-press': 'Chest press machine', 'shoulder-press-machine': 'Shoulder press machine',
+  'pec-fly': 'Pec fly / rear delt machine', 'rear-delt-fly': 'Pec fly / rear delt machine (facing the pad)',
+  'lat-pulldown': 'Lat pulldown, wide bar', 'seated-row': 'Seated cable row, V-handle', 'assisted-chin': 'Assisted dip & chin machine',
+  'smith-squat': 'Smith machine', 'back-extension': 'Glute-ham developer', 'dip': 'Dip bars on the rig', 'hanging-knee-raise': 'Pull-up bar on the rig',
+  'cable-pushdown': 'Cable station: high pulley, rope', 'face-pull': 'Cable station: pulley at head height, rope',
+  'cable-crossover': 'Cable crossover: both pulleys high, D-handles', 'cable-woodchop': 'Cable station: high pulley, D-handle',
+  'treadmill-walk': 'Treadmill (incline)', 'treadmill-run': 'Treadmill', 'elliptical': 'Elliptical', 'spin-bike': 'Spin or recumbent bike',
+  'air-bike': 'Air bike', 'rower': 'Air rower', 'ski-erg': 'Ski trainer', 'sled-push': 'Sled', 'trx-row': 'Suspension trainer',
+  'landmine-press': 'Landmine + Olympic bar', 'trap-bar-deadlift': 'Open trap bar + plates', 'barbell-curl': 'Fixed straight or EZ bar',
+  'incline-db-press': 'Adjustable bench at 30–45°', 'hip-thrust': 'Flat bench + barbell (with a pad)', 'split-squat': 'Flat bench behind you',
+  'wall-ball': 'Wall ball + target wall', 'battle-rope': 'Battle rope', 'box-jump': 'Soft plyo box', 'sandbag-squat': 'Sandbag',
+  'ab-wheel': 'Ab wheel + mat', 'foam-roll': 'Foam roller', 'band-pull-apart': 'Light resistance band',
+  'pull-up': 'Pull-up bar', 'chin-up': 'Pull-up bar', 'dead-hang': 'Pull-up bar', 'bb-bench': 'Flat bench + barbell', 'db-bench': 'Flat bench + dumbbells',
+};
+for (const e of EX) if (MACHINE[e.id]) e.machine = MACHINE[e.id];
+
 export const EXERCISES = EX.filter((e) => !e.hidden && !e.archived);
 export const EX_BY_ID = Object.fromEntries(EX.map((e) => [e.id, e]));
 export const getEx = (id) => EX_BY_ID[id];
