@@ -2,6 +2,12 @@
 // Every push adds or extends an entry: patch (x.y.Z) for fixes and polish, minor (x.Y.0) for new
 // features, major (X.0.0) for a big change in what the app is (like the rename to Huff n Puff).
 export const CHANGELOG = [
+  { v: '2.9.0', date: '2026-12-09', title: 'Gym flow & swap anything', notes: [
+    'Gym sessions run area by area: cardio machines, racks, free weights, machines, cables, rig, turf, then mats and floor at the end',
+    'Each session’s moves are grouped under the area you’ll be in',
+    'Swapped-in moves join their own area, so the order still makes sense',
+    'Swap any move for any other: suggestions first, then the whole library to search by name, muscle or machine',
+  ] },
   { v: '2.8.1', date: '2026-12-08', title: 'Which machine?', notes: [
     'Gym moves now name the exact machine or station, and how to set up cables (pulley height and handle)',
     'Shown on the move’s page, in workout lists and under the move’s name during a workout',

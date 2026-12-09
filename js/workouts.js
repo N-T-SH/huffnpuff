@@ -219,8 +219,8 @@ g({
 g({
   id: 'gym-legs', name: 'Gym Legs', emoji: '🦿', color: '#2ec4b6', focus: 'Lower body', level: 'intermediate', tag: 'Gym',
   desc: 'Squat, press, hinge and isolate. Everything below the belt.',
-  items: [t('spin-bike', 300), s('smith-squat', 4, 8, 120), s('leg-press', 3, 12, 90), s('db-rdl', 3, 10, 90), s('leg-extension', 3, 12, 60),
-    s('leg-curl', 3, 12, 60), s('hip-thrust', 3, 10, 75), s('seated-calf', 3, 15, 45)],
+  items: [t('spin-bike', 300), s('smith-squat', 4, 8, 120), s('db-rdl', 3, 10, 90), s('hip-thrust', 3, 10, 75), s('leg-press', 3, 12, 90),
+    s('leg-extension', 3, 12, 60), s('leg-curl', 3, 12, 60), s('seated-calf', 3, 15, 45)],
 });
 g({
   id: 'gym-strength', name: 'Barbell Strength', emoji: '🏋️', color: '#3d3a6b', focus: 'Full body', level: 'advanced', tag: 'Gym',
@@ -597,6 +597,50 @@ export function cooldownFor(w, ids = limits()) {
 }
 
 /* ---------- estimates ---------- */
+/* ---------- gym flow: do the moves area by area ----------
+   A gym session shouldn't zig-zag across the floor. Every move belongs to an area of the gym, and a
+   gym session is done area by area: the warm-up machine first, then each area in the order the
+   session first needs it (so the big lifts still come early), floor and mat work at the end, and a
+   cool-down machine last. Swapped-in moves join their own area. */
+export const ZONES = {
+  cardio: '🏃 Cardio machines', rack: '🏋️ Racks & platforms', free: '💪 Free weights', machines: '⚙️ Machines',
+  cable: '🔗 Cables', rig: '🧗 Rig', turf: '🛷 Turf', floor: '🧘 Mats & floor',
+};
+const ZONE_BY_KIT = {
+  treadmill: 'cardio', elliptical: 'cardio', bike: 'cardio', airbike: 'cardio', rower: 'cardio', skierg: 'cardio',
+  barbell: 'rack', trapbar: 'rack', landmine: 'rack', smith: 'rack',
+  dumbbell: 'free', kettlebell: 'free', bench: 'free', sandbag: 'turf', bands: 'free',
+  legpress: 'machines', legmachines: 'machines', calfmachine: 'machines', hipmachines: 'machines', ghd: 'machines',
+  pressmachines: 'machines', flymachine: 'machines', latpull: 'machines', assist: 'machines',
+  cable: 'cable', pullupbar: 'rig', dipbars: 'rig', trx: 'rig',
+  sled: 'turf', battlerope: 'turf', medball: 'turf', plyobox: 'turf', rope: 'turf',
+  abwheel: 'floor', foamroller: 'floor', chair: 'floor', mat: 'floor',
+};
+// fixed bars live on the free-weights rack, not a platform
+const ZONE_BY_MOVE = { 'barbell-curl': 'free', 'hip-thrust': 'free' };
+export function zoneOf(ex) {
+  if (!ex) return 'floor';
+  if (ZONE_BY_MOVE[ex.id]) return ZONE_BY_MOVE[ex.id];
+  const kit = ex.equip.find((q) => q !== 'none' && q !== 'mat');
+  if (kit) return ZONE_BY_KIT[kit] || 'free';
+  // bodyweight: floor work on the mats, anything standing goes wherever you already are
+  return ex.cat === 'core' || ex.cat === 'mobility' || ex.equip.includes('mat') ? 'floor' : null;
+}
+export function flow(w) {
+  if (!w?.gym) return w;
+  const items = w.items.map((it) => ({ it, z: zoneOf(getEx(it.ex)) }));
+  const cardio = (x) => x?.z === 'cardio';
+  const first = cardio(items[0]) ? [items.shift()] : [];
+  const last = items.length > 1 && cardio(items.at(-1)) ? [items.pop()] : [];
+  // a standing bodyweight move stays next to whatever came before it
+  items.forEach((x, i) => { x.z ??= items[i - 1]?.z || 'free'; });
+  // cardio blocks in the middle join the warm-up machine (or open the session), floor work goes last
+  const rank = (z) => (z === 'cardio' ? -1 : z === 'floor' ? 1 : 0);
+  const order = [...new Set(items.map((x) => x.z))].sort((a, b) => rank(a) - rank(b));
+  const mid = order.flatMap((z) => items.filter((x) => x.z === z));
+  return { ...w, items: [...first, ...mid, ...last].map((x) => x.it) };
+}
+
 export function workoutExercises(w) {
   return [...new Set(w.items.map((i) => i.ex))].map(getEx).filter(Boolean);
 }
@@ -719,5 +763,5 @@ export function getWorkout(id) {
     };
   }
   const base = allWorkouts().find((w) => w.id === id);
-  return base ? adaptWorkout(applyProgression(applySwaps(base))) : null;
+  return base ? flow(adaptWorkout(applyProgression(applySwaps(base)))) : null;
 }

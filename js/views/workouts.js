@@ -1,6 +1,6 @@
 // Huff n Puff — workout catalogue and workout detail.
 import * as store from '../store.js';
-import { allWorkouts, getWorkout, estimateMinutes, workoutMuscles, equipmentFor, canDo, workoutExercises, fitsMe, suitScore, kitNow, placedPlan, warmupFor, cooldownFor, swapMove, resetSwaps } from '../workouts.js';
+import { allWorkouts, getWorkout, estimateMinutes, workoutMuscles, equipmentFor, canDo, workoutExercises, fitsMe, suitScore, kitNow, placedPlan, warmupFor, cooldownFor, swapMove, resetSwaps, zoneOf, ZONES } from '../workouts.js';
 import { pickSwap } from '../swap.js';
 import { encodeWorkout } from './shared.js';
 import { siteURL } from '../sharecard.js';
@@ -79,6 +79,18 @@ function coolSection(cool, on) {
 // about how long a warm-up / cool-down takes, gaps included
 const extraMin = (list) => Math.max(1, Math.round((list.reduce((n, x) => n + x.dur, 0) + (list.length - 1) * (store.settings().moveRest ?? 10)) / 60));
 
+// gym sessions read as a walk around the gym: a small heading each time you move to another area
+function movesByArea(w, items) {
+  if (!w.gym) return items.map((it) => itemLine(w, it)).join('');
+  let prev = null;
+  return items.map((it) => {
+    const z = zoneOf(getEx(it.ex)) || prev;
+    const head = z && z !== prev ? `<div class="area-h muted tiny bold">${esc(ZONES[z].toUpperCase())}</div>` : '';
+    prev = z;
+    return head + itemLine(w, it);
+  }).join('');
+}
+
 function itemLine(w, it) {
   const ex = getEx(it.ex);
   if (!ex) return '';
@@ -141,7 +153,7 @@ export const detailView = {
       ${w.swaps?.length ? `<div class="card tight mt row gap"><span style="font-size:24px">🩹</span><div class="grow small"><b>Adapted for you</b><div class="muted">${w.swaps.map(([a, b]) => `${esc(getEx(a)?.name || a)} → ${esc(getEx(b)?.name || b)}`).join(' · ')}</div></div><a class="link" href="#/me">Change</a></div>` : ''}
       <div class="section"><div class="section-h"><h2>The moves</h2></div>
         <div id="warmList">${warmSection(warm, store.settings().warmup && w.focus !== 'Mobility')}</div>
-        <div class="list">${items.map((it) => itemLine(w, it)).join('')}</div>
+        <div class="list">${movesByArea(w, items)}</div>
         <div id="coolList">${coolSection(cool, store.settings().cooldown && extras)}</div></div>
       <div class="section card"><h3 class="graffiti center">Muscles worked</h3>${bodyMap({}, { highlight: fakeEx })}</div>
       <div style="height:80px"></div>

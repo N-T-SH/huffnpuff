@@ -646,3 +646,10 @@ body { background-image: radial-gradient(circle at 30% 30%, color-mix(in srgb, v
 .eq-pick { display: flex; flex-direction: column; gap: 14px; }
 .eq-gym { width: 100%; }
 .eq-group .chips { margin-top: 6px; }
+/* gym session move lists: a heading per area of the gym */
+.area-h { margin: 12px 6px 6px; letter-spacing: .04em; }
+.area-h:first-child { margin-top: 2px; }
+/* swap sheet: any move from the library */
+.swap-any { padding-top: 10px; padding-bottom: 10px; }
+.swap-any .warn { color: var(--danger); }
+#swapAll { max-height: 46vh; overflow-y: auto; }
