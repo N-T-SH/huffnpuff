@@ -2,6 +2,11 @@
 // Every push adds or extends an entry: patch (x.y.Z) for fixes and polish, minor (x.Y.0) for new
 // features, major (X.0.0) for a big change in what the app is (like the rename to Huff n Puff).
 export const CHANGELOG = [
+  { v: '2.11.0', date: '2026-12-10', title: 'Cool-downs for what you worked', notes: [
+    'Cool-downs now stretch the muscles the session actually worked: triceps, chest and shoulders after a push day, quads and hips after legs',
+    'Seven new stretches: chest opener, overhead triceps, cross-body shoulder, standing quad, wall calf, side lunge and forearm & wrist',
+    'Adding a cool-down mid-workout follows your swaps and edits, and floor stretches come last so you only get down once',
+  ] },
   { v: '2.10.0', date: '2026-12-10', title: 'Edit as you go, honest timings', notes: [
     'Change a workout while you’re doing it: in the overview, swipe a move left to remove it (with undo), or hold and drag it to a new spot',
     'Add a cool-down at the end from the overview',

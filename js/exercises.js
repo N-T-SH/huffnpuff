@@ -653,6 +653,58 @@ def({
   anim: { tempo: 4, ax: 'pelvis', props: [{ type: 'mat' }], frames: [{ t: -92, n: -90, ra: [73, 153], la: [71, 151], rl: [-168, 72], ll: [-170, 70] }] },
 });
 
+/* ===================== STRETCHES (cool-downs pick these for what you worked) ===================== */
+const stretch = (o) => def({ cat: 'mobility', type: 'time', time: 30, met: 2.3, perSide: true, ...o });
+stretch({
+  id: 'chest-stretch', name: 'Chest Opener', primary: ['chest'], secondary: ['shoulders', 'biceps'], perSide: false,
+  steps: ['Stand tall and clasp your hands behind your back.', 'Straighten your arms and lift them gently away from you.', 'Open your chest and breathe slowly.'],
+  tips: ['Keep your ribs down; lift through the chest, not the lower back.'],
+  mistakes: ['Shrugging up to the ears'],
+  anim: { tempo: 4, fists: true, frames: [P({ n: -8, ra: [-48, -40], la: [-50, -42], rab: [10, 4], lab: [10, 4] })] },
+});
+stretch({
+  id: 'triceps-stretch', name: 'Overhead Triceps Stretch', primary: ['triceps'], secondary: ['lats', 'shoulders'],
+  steps: ['Reach one arm up, then bend the elbow so your hand drops behind your head.', 'Use the other hand to ease the elbow back.', 'Hold, then switch arms.'],
+  tips: ['Stand tall; don’t lean to the side.'],
+  mistakes: ['Pulling hard on the elbow'],
+  anim: { tempo: 4, frames: [P({ ra: [162, 300], la: [150, 236], rab: [12, 8], lab: [30, 40] })] },
+});
+stretch({
+  id: 'shoulder-stretch', name: 'Cross-Body Shoulder Stretch', primary: ['shoulders'], secondary: ['traps'],
+  steps: ['Bring one straight arm across your chest.', 'Hook the other forearm under it and draw it in.', 'Hold, then switch arms.'],
+  tips: ['Keep the stretching shoulder down, away from your ear.'],
+  mistakes: ['Twisting the whole body'],
+  anim: { tempo: 4, frames: [P({ ra: [88, 90], la: [70, 150], rasw: -40, lasw: -10 })] },
+});
+stretch({
+  id: 'quad-stretch', name: 'Standing Quad Stretch', primary: ['quads'], secondary: ['hipflexors'],
+  steps: ['Stand on one leg, holding a wall or rail if you need to.', 'Bend the other knee and hold that foot behind you.', 'Knees together, hips pushed gently forward. Switch legs.'],
+  tips: ['Squeeze the glute of the bent leg for a deeper stretch.'],
+  mistakes: ['Arching the lower back', 'Knee drifting out to the side'],
+  anim: { tempo: 4, ax: 'lAnkle', frames: [P({ ra: [-34, -24], la: [60, 70], rl: [-6, -168], ll: [0, 0], rfo: 90 })] },
+});
+stretch({
+  id: 'calf-stretch', name: 'Wall Calf Stretch', primary: ['calves'], secondary: ['hamstrings'],
+  steps: ['Hands on a wall, step one foot back.', 'Keep the back leg straight and press its heel into the floor.', 'Lean in until you feel the calf. Switch legs.'],
+  tips: ['Point both feet straight ahead.'],
+  mistakes: ['Lifting the back heel'],
+  anim: { tempo: 4, ax: 'rHand', props: [{ type: 'wall', x: 7, side: 'right' }], frames: [P({ t: 22, n: 18, ra: [86, 96], la: [84, 94], rl: [24, -20], ll: [-26, -26], lfo: 116 })] },
+});
+stretch({
+  id: 'adductor-stretch', name: 'Side Lunge Stretch', primary: ['adductors'], secondary: ['hamstrings', 'glutes'],
+  steps: ['Stand with your feet very wide, toes forward.', 'Bend one knee and sit your hips toward it, the other leg straight.', 'Hold, then shift to the other side.'],
+  tips: ['Keep your chest up and both heels down.'],
+  mistakes: ['Rounding the back'],
+  anim: { tempo: 4, frames: [P({ t: 20, ra: [40, 60], la: [38, 58], rl: [50, -10], ll: [6, 6], rlab: 30, llab: 34 })] },
+});
+stretch({
+  id: 'wrist-stretch', name: 'Forearm & Wrist Stretch', primary: ['forearms'], secondary: ['biceps'],
+  steps: ['Hold one arm straight out, palm up.', 'Use the other hand to ease the fingers down and back.', 'Hold, then turn the palm down and stretch the other way. Switch arms.'],
+  tips: ['Gentle pressure is plenty.'],
+  mistakes: ['Bending the elbow'],
+  anim: { tempo: 4, frames: [P({ ra: [90, 92], la: [66, 118] })] },
+});
+
 /* ===================== GYM: MACHINES ===================== */
 // seated machines: hips on a pad at knee height (abs anchor: y is the pelvis height above the floor)
 const SIT = { t: 0, n: 0, y: -58, ra: [10, 10], la: [8, 8], rl: [90, 0], ll: [88, 2] };

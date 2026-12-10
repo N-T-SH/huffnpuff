@@ -676,12 +676,16 @@ function restructure({ remove = null, order = null, addCool = false } = {}) {
     blocks.sort((x, y) => (x.warm ? -1 : x.cool ? 1 : 0) - (y.warm ? -1 : y.cool ? 1 : 0));
   }
   if (addCool && !hasCool()) {
-    for (const x of cooldownFor(S.w)) {
+    // stretch what this session really worked: moves done or still to come, after any swaps and edits
+    const counted = S.log.map((e, i) => ({ ex: e.ex, sets: Math.max(e.sets.filter((z) => z?.done).length, blocks.filter((bk) => bk.entry === i).reduce((n, bk) => n + bk.steps.length, 0)), e }))
+      .filter((x) => !x.e.warm && !x.e.cool && x.sets > 0);
+    const cool = cooldownFor({ ...S.w, items: counted });
+    S.w.cooldown = cool;
+    for (const x of cool) {
       S.log.push({ ex: x.ex, sets: [], cool: true });
       const entry = S.log.length - 1;
       blocks.push({ entry, round: 0, cool: true, steps: [{ kind: 'work', ex: x.ex, dur: x.dur, round: 0, rounds: 1, entry, cool: true }] });
     }
-    S.w.cooldown = cooldownFor(S.w);
   }
   // stitch back together, with the rests in between
   const mr = store.settings().moveRest ?? 10;
@@ -735,7 +739,7 @@ function overview() {
   // in the order you'll do them (after any reordering): where each move first appears in the steps
   const inOrder = () => S.log.map((e, i) => ({ e, i, at: S.steps.findIndex((x) => isMove(x) && x.entry === i) }))
     .sort((a, b2) => (a.at < 0 ? 1e9 : a.at) - (b2.at < 0 ? 1e9 : b2.at) || a.i - b2.i);
-  const listHtml = () => inOrder().map(({ e, i }) => rowHtml(e, i)).join('') + (hasCool() ? '' : `<button class="li ov-add" id="addCool"><span style="font-size:24px">🧊</span><div class="li-main"><div class="li-title">Add a cool-down</div><div class="li-sub">${cooldownFor(S.w).length} slow stretches at the end · about 2 min</div></div>${icon('plus')}</button>`);
+  const listHtml = () => inOrder().map(({ e, i }) => rowHtml(e, i)).join('') + (hasCool() ? '' : `<button class="li ov-add" id="addCool"><span style="font-size:24px">🧊</span><div class="li-main"><div class="li-title">Add a cool-down</div><div class="li-sub">Stretches for what you worked today · about 2 min</div></div>${icon('plus')}</button>`);
   const redraw = () => { if (!el) return; $('#ovList', el).innerHTML = listHtml(); hydrateThumbs($('#ovList', el)); bindRows(); };
   // swipe a row left to remove it (with undo); hold it and drag to move it
   function bindRows() {

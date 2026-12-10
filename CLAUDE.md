@@ -25,6 +25,9 @@
   to and set up the station (warm-up set included), ~35 s handling per set, 4 s a rep, plus each item's `rest`
   between sets (lighter overheads at home). That means about 4–5 moves per gym session, not 8–9.
 - Smoke7 covers editing mid-workout (swipe to remove + undo, hold-and-drag reorder, add a cool-down).
+- Cool-downs (`cooldownFor`) are chosen from `STRETCHES` by the muscle load of the session's actual items
+  (main muscles ×2, sets multiply, cardio blocks half). A new stretch goes in `STRETCHES` with honest primary /
+  secondary muscles; a new move's muscles decide which stretches follow it.
 - Order matters: big compound lifts before isolation, hinges before the machines that tire the same muscles,
   floor/mat work at the end. Gym sessions are re-ordered by `flow()` into areas of the gym (cardio, racks,
   free weights, machines, cables, rig, turf, floor) in the order each area is first needed — so author items

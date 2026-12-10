@@ -574,20 +574,50 @@ export function nextChanges(id) {
   return levelUp(base, r.level).changes;
 }
 
-/* ---------- cool-downs: about two minutes of slow stretches for what you just worked ---------- */
-const COOL_POOL = {
-  default: ['march', 'hamstring-stretch', 'cat-cow', 'childs-pose', 'knee-hug'],
-  'Lower body': ['march', 'hamstring-stretch', 'hip-flexor-stretch', 'knee-hug', 'childs-pose'],
-  'Upper body': ['arm-circles', 'cat-cow', 'cobra', 'childs-pose', 'down-dog'],
-  Core: ['cat-cow', 'cobra', 'knee-hug', 'childs-pose'],
-  Cardio: ['march', 'hamstring-stretch', 'hip-flexor-stretch', 'childs-pose'],
-};
+/* ---------- cool-downs: about two minutes of slow stretches for what you just worked ----------
+   Every move adds up how hard it worked each muscle (its main muscles count double, sets multiply), then
+   the four stretches that cover the most of that load are picked in turn, each one easing off the
+   muscles it covers so the next pick reaches somewhere else. A swapped-in or edited session gets a
+   cool-down for what it really did. */
+const STRETCHES = ['chest-stretch', 'triceps-stretch', 'shoulder-stretch', 'quad-stretch', 'calf-stretch', 'adductor-stretch', 'wrist-stretch',
+  'hamstring-stretch', 'hip-flexor-stretch', 'knee-hug', 'childs-pose', 'cobra', 'cat-cow', 'down-dog', 'toe-touch', 'foam-roll'];
+const COOL_FALLBACK = ['hamstring-stretch', 'cat-cow', 'childs-pose', 'quad-stretch'];
+export function muscleLoad(items) {
+  const load = {};
+  for (const it of items) {
+    const ex = getEx(it.ex);
+    if (!ex || ex.cat === 'mobility') continue;
+    // cardio blocks tire you out more than any one muscle: they count for half
+    const sets = (it.sets || 1) * (ex.cat === 'cardio' && (it.time || ex.type === 'time') ? 0.5 : 1);
+    for (const m of ex.primary) load[m] = (load[m] || 0) + 2 * sets;
+    for (const m of ex.secondary) load[m] = (load[m] || 0) + sets;
+  }
+  return load;
+}
 export function cooldownFor(w, ids = limits()) {
   const avoid = avoided(ids);
-  const pool = (COOL_POOL[w.focus] || COOL_POOL.default).filter((id) => !avoid.has(id) && getEx(id));
-  // standing stretches for anyone off the floor
-  const extra = ['march', 'hamstring-stretch', 'toe-touch', 'arm-circles'].filter((id) => !avoid.has(id) && !pool.includes(id) && getEx(id));
-  const moves = [...pool, ...extra].slice(0, 4);
+  const kit = new Set(['none', 'mat', ...kitNow()]);
+  const ok = (id) => { const e = getEx(id); return e && !avoid.has(id) && e.equip.some((q) => kit.has(q)); };
+  const load = muscleLoad(w.items || []);
+  const moves = [];
+  for (let k = 0; k < 4; k++) {
+    let best = null, bestSc = 0;
+    for (const id of STRETCHES) {
+      if (moves.includes(id) || !ok(id)) continue;
+      const e = getEx(id);
+      const sc = e.primary.reduce((n, m) => n + (load[m] || 0) * 2, 0) + e.secondary.reduce((n, m) => n + (load[m] || 0), 0);
+      if (sc > bestSc) { best = id; bestSc = sc; }
+    }
+    if (!best) break;
+    moves.push(best);
+    for (const m of getEx(best).primary) load[m] = (load[m] || 0) * 0.25;
+    for (const m of getEx(best).secondary) load[m] = (load[m] || 0) * 0.6;
+  }
+  // nothing much to go on (a mobility day, say): a gentle all-rounder
+  for (const id of COOL_FALLBACK) if (moves.length < 4 && !moves.includes(id) && ok(id)) moves.push(id);
+  // floor stretches last, so you get down to the mat once
+  const floor = (id) => (getEx(id).equip.includes('mat') ? 1 : 0);
+  moves.sort((a, c) => floor(a) - floor(c));
   // four moves plus the short gaps between them ≈ 2 minutes
   const mr = store.settings().moveRest ?? 10;
   const d = Math.max(20, Math.min(30, Math.round((120 - (moves.length - 1) * mr) / moves.length)));
