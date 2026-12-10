@@ -2,6 +2,13 @@
 // Every push adds or extends an entry: patch (x.y.Z) for fixes and polish, minor (x.Y.0) for new
 // features, major (X.0.0) for a big change in what the app is (like the rename to Huff n Puff).
 export const CHANGELOG = [
+  { v: '2.10.0', date: '2026-12-10', title: 'Edit as you go, honest timings', notes: [
+    'Change a workout while you’re doing it: in the overview, swipe a move left to remove it (with undo), or hold and drag it to a new spot',
+    'Add a cool-down at the end from the overview',
+    'Workout times now include the real gym overheads: walking to the next machine, setting it up, a warm-up set and handling each set',
+    'Gym sessions trimmed to fit 40–50 minutes with those included (4–5 moves each, the conditioning circuit to four rounds)',
+    'Your swaps stay with the move they replaced, even when a workout is redesigned',
+  ] },
   { v: '2.9.0', date: '2026-12-09', title: 'Gym flow & swap anything', notes: [
     'Gym sessions run area by area: cardio machines, racks, free weights, machines, cables, rig, turf, then mats and floor at the end',
     'Each session’s moves are grouped under the area you’ll be in',

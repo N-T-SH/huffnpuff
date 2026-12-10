@@ -247,6 +247,7 @@ export function sheet(html, { onMount, onDismiss, cls = '', dismissable = true }
       if (e.touches.length !== 1) return;
       const onGrab = !!e.target.closest('.sheet-grab');
       if (!onGrab && el.scrollTop > 0) return;
+      if (!onGrab && e.target.closest('[data-nodismiss]')) return; // rows with their own gestures (swipe, drag)
       y0 = e.touches[0].clientY; dy = 0; t0 = performance.now(); dragging = onGrab;
     }, { passive: true });
     el.addEventListener('touchmove', (e) => {

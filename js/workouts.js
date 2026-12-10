@@ -188,68 +188,59 @@ const g = (o) => add({ gym: true, mode: 'sets', ...o });
 const t = (ex, secs, sets = 1) => s(ex, sets, 0, 0, { time: secs });
 g({
   id: 'gym-machines', name: 'Machine Full Body', emoji: '🏗️', color: '#4f9dff', focus: 'Full body', tag: 'Gym',
-  desc: 'Every major muscle on the guided machines. The easiest way to learn the gym floor.',
-  items: [t('spin-bike', 300), s('leg-press', 3, 12, 75), s('chest-press', 3, 12, 75), s('lat-pulldown', 3, 12, 75), s('leg-curl', 3, 12, 60), s('shoulder-press-machine', 3, 12, 60),
-    s('seated-row', 3, 12, 60), s('hip-abduction', 2, 15, 45), s('back-extension', 2, 12, 45), t('elliptical', 240)],
+  desc: 'Legs, chest and back on four guided machines. The easiest way to learn the gym floor.',
+  items: [t('spin-bike', 300), s('leg-press', 3, 12, 60), s('chest-press', 3, 12, 60), s('lat-pulldown', 3, 12, 60), s('seated-row', 2, 12, 60)],
 });
 g({
   id: 'gym-upper-machines', name: 'Upper Body Machines', emoji: '🦾', color: '#8f7cff', focus: 'Upper body', tag: 'Gym',
   desc: 'Chest, back, shoulders and arms on machines and cables. Smooth, safe and steady.',
-  items: [t('rower', 300), s('chest-press', 3, 12, 75), s('lat-pulldown', 3, 12, 75), s('shoulder-press-machine', 3, 12, 75), s('seated-row', 3, 12, 75),
-    s('pec-fly', 3, 12, 60), s('rear-delt-fly', 2, 15, 45), s('cable-pushdown', 3, 12, 45), s('barbell-curl', 3, 10, 45)],
+  items: [t('rower', 300), s('chest-press', 3, 12, 60), s('lat-pulldown', 3, 12, 60), s('shoulder-press-machine', 3, 12, 60), s('cable-pushdown', 2, 12, 45)],
 });
 g({
   id: 'gym-lower-machines', name: 'Lower Body Machines', emoji: '🦵', color: '#2ec4b6', focus: 'Lower body', tag: 'Gym',
   desc: 'Legs and glutes from every angle on the machines.',
-  items: [t('spin-bike', 300), s('leg-press', 4, 12, 90), s('leg-extension', 3, 12, 60), s('leg-curl', 3, 12, 60), s('glute-kickback', 3, 12, 45),
-    s('hip-abduction', 3, 15, 45), s('hip-adduction', 3, 15, 45), s('seated-calf', 3, 15, 45), s('back-extension', 2, 12, 45)],
+  items: [t('spin-bike', 300), s('leg-press', 3, 12, 75), s('leg-curl', 3, 12, 60), s('leg-extension', 3, 12, 60), s('hip-abduction', 2, 15, 45)],
 });
 g({
   id: 'gym-push', name: 'Gym Push', emoji: '🫸', color: '#ff6b57', focus: 'Upper body', level: 'intermediate', tag: 'Gym',
-  desc: 'Bench, incline, shoulders, dips and triceps. A proper pressing session.',
-  items: [t('rower', 300), s('bb-bench', 4, 8, 120), s('incline-db-press', 3, 10, 90), s('shoulder-press-machine', 3, 10, 75), s('pec-fly', 3, 12, 60),
-    s('dip', 3, 8, 90), s('cable-pushdown', 3, 12, 60), s('face-pull', 2, 15, 45)],
+  desc: 'Bench, incline, shoulders and triceps. A proper pressing session.',
+  items: [t('rower', 300), s('bb-bench', 4, 8, 120), s('incline-db-press', 3, 10, 90), s('shoulder-press-machine', 3, 10, 75), s('cable-pushdown', 2, 12, 45)],
 });
 g({
   id: 'gym-pull', name: 'Gym Pull', emoji: '🫷', color: '#4f9dff', focus: 'Upper body', level: 'intermediate', tag: 'Gym',
-  desc: 'Pulldowns, rows, rear delts and curls for a strong back and arms.',
-  items: [t('ski-erg', 240), s('lat-pulldown', 4, 10, 90), s('seated-row', 3, 10, 90), s('db-row', 3, 10, 75), s('face-pull', 3, 15, 45),
-    s('rear-delt-fly', 2, 15, 45), s('barbell-curl', 3, 10, 60), s('hammer-curl', 2, 12, 45), s('hanging-knee-raise', 3, 10, 45)],
+  desc: 'Pulldowns, rows, face pulls and curls for a strong back and arms.',
+  items: [t('ski-erg', 240), s('lat-pulldown', 4, 10, 90), s('seated-row', 3, 10, 75), s('face-pull', 3, 15, 45), s('barbell-curl', 2, 10, 45)],
 });
 g({
   id: 'gym-legs', name: 'Gym Legs', emoji: '🦿', color: '#2ec4b6', focus: 'Lower body', level: 'intermediate', tag: 'Gym',
   desc: 'Squat, press, hinge and isolate. Everything below the belt.',
-  items: [t('spin-bike', 300), s('smith-squat', 4, 8, 120), s('db-rdl', 3, 10, 90), s('hip-thrust', 3, 10, 75), s('leg-press', 3, 12, 90),
-    s('leg-extension', 3, 12, 60), s('leg-curl', 3, 12, 60), s('seated-calf', 3, 15, 45)],
+  items: [t('spin-bike', 300), s('smith-squat', 4, 8, 120), s('db-rdl', 3, 10, 90), s('leg-press', 3, 12, 75), s('leg-curl', 2, 12, 60)],
 });
 g({
   id: 'gym-strength', name: 'Barbell Strength', emoji: '🏋️', color: '#3d3a6b', focus: 'Full body', level: 'advanced', tag: 'Gym',
-  desc: 'Heavy compound lifts with long rests. Deadlift, bench, row, split squat.',
-  items: [t('rower', 300), s('trap-bar-deadlift', 5, 5, 150), s('bb-bench', 4, 6, 150), s('bb-row', 4, 8, 120), s('split-squat', 3, 8, 90),
-    s('landmine-press', 3, 10, 75), s('ab-wheel', 3, 8, 60)],
+  desc: 'Three heavy compound lifts with long rests: deadlift, bench and row.',
+  items: [t('rower', 300), s('trap-bar-deadlift', 5, 5, 150), s('bb-bench', 4, 6, 150), s('bb-row', 3, 8, 90)],
 });
 g({
   id: 'gym-conditioning', name: 'Gym Conditioning', emoji: '🔥', color: '#ff8a3d', focus: 'Cardio', level: 'intermediate', tag: 'Gym',
-  desc: 'Rower, wall balls, sled, ropes, swings and box jumps. Five sweaty rounds.',
-  mode: 'circuit', work: 50, rest: 15, rounds: 5, roundRest: 60,
+  desc: 'Rower, wall balls, sled, ropes, swings and box jumps. Four sweaty rounds.',
+  mode: 'circuit', work: 50, rest: 15, rounds: 4, roundRest: 60,
   items: [c('rower'), c('wall-ball'), c('sled-push'), c('battle-rope'), c('kb-swing'), c('box-jump'), c('air-bike'), c('sandbag-squat')],
 });
 g({
   id: 'gym-cardio', name: 'Cardio Machines Tour', emoji: '🚴', color: '#ffc93c', focus: 'Cardio', tag: 'Gym',
-  desc: 'Steady cardio across four machines, with a little core in between.',
-  items: [t('treadmill-walk', 600), t('spin-bike', 600), s('back-extension', 2, 12, 45), t('elliptical', 600), s('cable-woodchop', 2, 10, 45), t('rower', 480)],
+  desc: 'Steady cardio across three machines, then a little core.',
+  items: [t('treadmill-walk', 600), t('spin-bike', 600), t('elliptical', 480), s('back-extension', 2, 12, 45), s('cable-woodchop', 2, 10, 45)],
 });
 g({
   id: 'gym-core', name: 'Core & Engine', emoji: '🧱', color: '#7b3fe4', focus: 'Core', level: 'intermediate', tag: 'Gym',
   desc: 'Hanging raises, rollouts and chops between hard cardio intervals.',
-  items: [t('ski-erg', 240), s('hanging-knee-raise', 3, 12, 60), s('ab-wheel', 3, 8, 60), s('cable-woodchop', 3, 10, 45), t('air-bike', 30, 4), s('back-extension', 3, 12, 45),
-    t('plank', 45, 3), t('treadmill-run', 60, 4), s('russian-twist', 2, 20, 45), t('rower', 300)],
+  items: [t('ski-erg', 240), s('hanging-knee-raise', 3, 12, 60), s('ab-wheel', 3, 8, 60), s('cable-woodchop', 2, 10, 45), t('air-bike', 30, 4), t('plank', 45, 3)],
 });
 g({
   id: 'gym-recovery', name: 'Gym Recovery', emoji: '🧘', color: '#2ec4b6', focus: 'Mobility', tag: 'Gym',
   desc: 'Easy cardio, foam rolling, band work and long stretches. Leave feeling better than you came in.',
-  items: [t('spin-bike', 480), t('foam-roll', 60, 2), s('band-pull-apart', 2, 15, 30), t('dead-hang', 30, 2), t('hip-flexor-stretch', 45, 2), t('hamstring-stretch', 45, 2),
-    t('cat-cow', 45, 2), t('elliptical', 600), t('childs-pose', 60), t('treadmill-walk', 600)],
+  items: [t('spin-bike', 480), t('foam-roll', 60, 2), s('band-pull-apart', 2, 15, 30), t('dead-hang', 30, 2), t('hip-flexor-stretch', 45, 2), t('hamstring-stretch', 45, 2), t('childs-pose', 60), t('elliptical', 480)],
 });
 
 export const BUILTIN_WORKOUTS = W;
@@ -321,7 +312,8 @@ export function swapMove(workoutId, i, exId) {
   const all = { ...(store.get('swaps') || {}) };
   const base = allWorkouts().find((w) => w.id === workoutId);
   const map = { ...(all[workoutId] || {}) };
-  if (!base?.items[i] || base.items[i].ex === exId) delete map[i]; else map[i] = exId;
+  // remember which move it replaced too, so the swap still finds it if the workout is redesigned
+  if (!base?.items[i] || base.items[i].ex === exId) delete map[i]; else map[i] = { from: base.items[i].ex, to: exId };
   if (Object.keys(map).length) all[workoutId] = map; else delete all[workoutId];
   return store.set('swaps', all);
 }
@@ -332,7 +324,13 @@ export function resetSwaps(workoutId) {
 }
 // every item remembers its place in the original workout (_i), so a swap can find it again
 function applySwaps(w) {
-  const map = userSwaps(w.id);
+  // older swaps are a bare move id; newer ones say which move they replaced, and follow it if it moved
+  const map = {};
+  for (const [k, v] of Object.entries(userSwaps(w.id))) {
+    if (typeof v === 'string') { map[k] = v; continue; }
+    const at = w.items[k]?.ex === v.from ? +k : w.items.findIndex((it, j) => it.ex === v.from && !(j in map));
+    if (at >= 0) map[at] = v.to; // gone from the workout: nothing to swap
+  }
   const mine = [];
   const items = w.items.map((it, i) => {
     const sub = map[i] && getEx(map[i]);
@@ -645,19 +643,24 @@ export function workoutExercises(w) {
   return [...new Set(w.items.map((i) => i.ex))].map(getEx).filter(Boolean);
 }
 
+// Real-world time, not just time under load. In a gym every move costs about 3½ minutes before the
+// first rep (walking over, waiting, setting the seat or loading the bar, a warm-up set), each set ~35 s of
+// unracking, gripping and logging, and the rest you take between sets. At home setting up is quicker.
+const SETUP = { gym: 210, home: 60 }, PER_SET = { gym: 35, home: 20 }, PER_REP = 4;
 export function estimateMinutes(w) {
   const mr = store.settings().moveRest ?? 10;
+  const k = w.gym ? 'gym' : 'home';
   if (w.mode === 'circuit') {
     const n = w.items.length;
-    const per = n * (w.work || 40) + Math.max(0, n - 1) * mr;
+    // a gym circuit also means moving between stations
+    const per = n * (w.work || 40) + Math.max(0, n - 1) * (mr + (w.gym ? 20 : 0));
     return Math.round(((per * (w.rounds || 1)) + (w.rounds - 1) * mr + 10) / 60);
   }
   let t = Math.max(0, w.items.length - 1) * mr;
   for (const it of w.items) {
     const ex = getEx(it.ex);
-    if (ex?.type === 'time' || it.time) t += it.sets * (it.time || ex.time) + (it.sets - 1) * mr;
-    // reps moves are done at your own pace: count the rest you'll take between sets, and a moment to set up
-    else t += it.sets * (it.reps || 10) * 3.5 * (ex?.perSide ? 2 : 1) + (it.sets - 1) * (it.rest ?? 60) + 20;
+    if (ex?.type === 'time' || it.time) t += it.sets * (it.time || ex.time) + (it.sets - 1) * mr + (w.gym ? 60 : 15);
+    else t += SETUP[k] + it.sets * ((it.reps || 10) * PER_REP * (ex?.perSide ? 2 : 1) + PER_SET[k]) + (it.sets - 1) * (it.rest ?? 60);
   }
   return Math.max(1, Math.round(t / 60));
 }

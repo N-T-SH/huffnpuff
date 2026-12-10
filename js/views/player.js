@@ -5,7 +5,7 @@ import { getWorkout, warmupFor, cooldownFor, retarget, swapMove, estimateMinutes
 import { pickSwap } from '../swap.js';
 import { getEx, MUSCLES } from '../exercises.js';
 import { ClayPlayer } from '../clay.js';
-import { esc, icon, $, $$, thumb, mmss, sheet, stepper, bindSteppers, look, units, toast, placeSide } from '../ui.js';
+import { esc, icon, $, $$, thumb, hydrateThumbs, mmss, sheet, stepper, bindSteppers, look, units, toast, placeSide } from '../ui.js';
 import { beep, say, hush, prefetchVoice, speechSeconds, buzz, keepAwake, unlock, audioSession } from '../audio.js';
 import { LINES, exLine, secondsLine, setLine, labelLine, roundLabel, WARMUP_LABEL, WARMUP_DONE_LABEL, COOLDOWN_LABEL, COOLDOWN_START_LABEL } from '../voice-lines.js';
 import { go } from '../app.js';
@@ -638,32 +638,217 @@ function swapEntry(entry, newId, here = false) {
   persist();
 }
 
+/* ---------- editing the workout mid-session: remove, reorder, add a cool-down ----------
+   Only what's still to come can change: moves already done stay done, the move you're on stays put.
+   The steps after it are regrouped into blocks (one per move, or per move per round in a circuit),
+   edited, and stitched back together with fresh rests between them. */
+const isMove = (s) => s.kind === 'work' || s.kind === 'set';
+// the last step that stays exactly as it is: the step you're on, plus any later sets of the same move
+function lockEnd() {
+  const st = cur();
+  if (!isMove(st)) return S.idx;
+  let k = S.idx;
+  while (k + 2 < S.steps.length && S.steps[k + 1].kind === 'rest' && isMove(S.steps[k + 2]) && S.steps[k + 2].entry === st.entry && (S.steps[k + 2].round ?? 0) === (st.round ?? 0)) k += 2;
+  return k;
+}
+function futureBlocks(L = lockEnd()) {
+  const blocks = [];
+  for (const s of S.steps.slice(L + 1)) {
+    if (!isMove(s)) continue;
+    const last = blocks.at(-1);
+    if (last && last.entry === s.entry && (last.round ?? 0) === (s.round ?? 0)) last.steps.push(s);
+    else blocks.push({ entry: s.entry, round: s.round ?? 0, cool: !!s.cool, warm: !!s.warm, steps: [s] });
+  }
+  return blocks;
+}
+// a move you can still remove or move: not warm-up or cool-down, and not the one you're on
+const editable = (i) => !S.log[i]?.warm && !S.log[i]?.cool && futureBlocks().some((b) => b.entry === i);
+const hasCool = () => S.log.some((e) => e.cool);
+
+function restructure({ remove = null, order = null, addCool = false } = {}) {
+  const L = lockEnd();
+  let blocks = futureBlocks(L);
+  if (remove != null) blocks = blocks.filter((b) => b.entry !== remove);
+  if (order) {
+    const rank = (b) => (b.warm ? -1 : b.cool ? 1e6 : order.indexOf(b.entry));
+    blocks = blocks.map((b, i) => ({ b, i })).sort((x, y) => (x.b.round - y.b.round) || (rank(x.b) - rank(y.b)) || (x.i - y.i)).map((x) => x.b);
+    // a circuit runs round by round; warm-up first and cool-down last whatever the round
+    blocks.sort((x, y) => (x.warm ? -1 : x.cool ? 1 : 0) - (y.warm ? -1 : y.cool ? 1 : 0));
+  }
+  if (addCool && !hasCool()) {
+    for (const x of cooldownFor(S.w)) {
+      S.log.push({ ex: x.ex, sets: [], cool: true });
+      const entry = S.log.length - 1;
+      blocks.push({ entry, round: 0, cool: true, steps: [{ kind: 'work', ex: x.ex, dur: x.dur, round: 0, rounds: 1, entry, cool: true }] });
+    }
+    S.w.cooldown = cooldownFor(S.w);
+  }
+  // stitch back together, with the rests in between
+  const mr = store.settings().moveRest ?? 10;
+  const out = [];
+  let prev = S.steps[L];
+  const restBefore = (s, extra) => {
+    if (prev.kind === 'rest' || prev.kind === 'ready') { prev.next = s.ex; if (extra.label) prev.label = extra.label; return; }
+    if (mr > 0 || extra.force) out.push({ kind: 'rest', dur: extra.force ? Math.max(mr, 10) : mr, next: s.ex, ...(extra.label ? { label: extra.label } : {}), ...(extra.nextSet != null ? { nextSet: extra.nextSet } : {}) });
+  };
+  for (const blk of blocks) {
+    const s0 = blk.steps[0];
+    const prevCool = !!prev.cool;
+    const label = blk.cool ? (prevCool ? COOLDOWN_LABEL : COOLDOWN_START_LABEL) : (prev.round != null && isMove(prev) && s0.round > prev.round ? roundLabel(s0.round + 1) : undefined);
+    restBefore(s0, { label, force: blk.cool && !prevCool });
+    blk.steps.forEach((st, j) => {
+      if (j > 0 && mr > 0) out.push({ kind: 'rest', dur: mr, next: st.ex, nextSet: st.set });
+      out.push(st);
+      prev = st;
+    });
+    prev = blk.steps.at(-1);
+  }
+  S.steps = [...S.steps.slice(0, L + 1), ...out];
+  // nothing left after a rest you're not on: drop it (the rest you're on stays, and ends the workout)
+  if (S.steps.length - 1 > S.idx && S.steps.at(-1)?.kind === 'rest') S.steps.pop();
+  prefetchVoice(S.steps.slice(L + 1).filter(isMove).map((x) => exPart(x.ex)));
+  paint();
+  persist();
+}
+const snapshot = () => JSON.parse(JSON.stringify({ steps: S.steps, log: S.log, cooldown: S.w.cooldown || null }));
+function restore(snap) {
+  if (!S) return;
+  S.steps = snap.steps; S.log = snap.log; S.w.cooldown = snap.cooldown || undefined;
+  paint();
+  persist();
+}
+
 function overview() {
   const was = S.paused;
-  const rows = S.log.map((e, i) => {
-    const total = S.steps.filter((x) => (x.kind === 'set' || x.kind === 'work') && x.entry === i).reduce((n, x) => n + (x.multi ? Math.max(x.sets, e.sets.filter((z) => z?.done).length) : 1), 0);
+  if (!was) togglePause(true, true); // hold the clock while you look and edit
+  let el = null;
+  const rowHtml = (e, i) => {
+    const total = S.steps.filter((x) => isMove(x) && x.entry === i).reduce((n, x) => n + (x.multi ? Math.max(x.sets, e.sets.filter((z) => z?.done).length) : 1), 0);
+    if (!total && !e.sets.some((z) => z?.done)) return ''; // removed
     const done = e.sets.filter((x) => x?.done).length;
-    const curE = cur().entry === i;
+    const curE = cur().entry === i && isMove(cur());
+    const can = editable(i);
     const swap = canSwap(i) ? `<span class="icon-btn swap-btn" role="button" tabindex="0" data-swapentry="${i}" aria-label="Swap ${esc(exName(e.ex))}">${icon('swap')}</span>` : '';
-    return `<button class="li" data-entry="${i}" style="${curE ? 'box-shadow:var(--sh-clay),0 0 0 3px var(--primary)' : ''}"><div class="li-thumb">${thumb(e.ex)}</div><div class="li-main"><div class="li-title">${e.warm ? '🔥 ' : e.cool ? '🧊 ' : ''}${esc(exName(e.ex))}</div><div class="li-sub">${done}/${total} ${S.w.mode === 'sets' && !e.warm && !e.cool ? 'sets' : 'intervals'} done</div></div>${swap || (done >= total ? icon('check') : icon('chev', 'chev'))}</button>`;
-  }).join('');
-  sheet(`<div class="dialog"><h3>Workout overview</h3><p class="muted small">Tap an exercise to jump to it, or ${icon('swap')} to swap it.</p><div class="list">${rows}</div></div>`, {
-    onMount(el, close) {
-      $$('[data-swapentry]', el).forEach((b) => (b.onclick = async (ev) => {
-        ev.stopPropagation();
-        await close();
-        await askSwap(+b.dataset.swapentry);
-      }));
-      $$('[data-entry]', el).forEach((b) => (b.onclick = async () => {
-        const i = +b.dataset.entry;
-        await close();
-        let target = S.steps.findIndex((x) => (x.kind === 'set' && x.entry === i && !S.log[i].sets[x.set]?.done));
-        if (target < 0) target = S.steps.findIndex((x) => (x.kind === 'work' || x.kind === 'set') && x.entry === i && x.round >= (S.log[i].sets.length || 0));
-        if (target < 0) target = S.steps.findIndex((x) => (x.kind === 'work' || x.kind === 'set') && x.entry === i);
-        if (target >= 0) enterStep(target);
-        if (!was && S.paused) togglePause(false);
-      }));
+    return `<div class="ov-row ${can ? 'can-edit' : ''}" data-row="${i}" ${can ? 'data-nodismiss' : ''}><div class="ov-del">${icon('trash')} Remove</div>
+      <button class="li" data-entry="${i}" style="${curE ? 'box-shadow:var(--sh-clay),0 0 0 3px var(--primary)' : ''}"><div class="li-thumb">${thumb(e.ex)}</div><div class="li-main"><div class="li-title">${e.warm ? '🔥 ' : e.cool ? '🧊 ' : ''}${esc(exName(e.ex))}</div><div class="li-sub">${done}/${total} ${S.w.mode === 'sets' && !e.warm && !e.cool ? 'sets' : 'intervals'} done</div></div>${swap || (done >= total ? icon('check') : can ? `<span class="ov-grip" aria-hidden="true">${icon('list')}</span>` : icon('chev', 'chev'))}</button></div>`;
+  };
+  // in the order you'll do them (after any reordering): where each move first appears in the steps
+  const inOrder = () => S.log.map((e, i) => ({ e, i, at: S.steps.findIndex((x) => isMove(x) && x.entry === i) }))
+    .sort((a, b2) => (a.at < 0 ? 1e9 : a.at) - (b2.at < 0 ? 1e9 : b2.at) || a.i - b2.i);
+  const listHtml = () => inOrder().map(({ e, i }) => rowHtml(e, i)).join('') + (hasCool() ? '' : `<button class="li ov-add" id="addCool"><span style="font-size:24px">🧊</span><div class="li-main"><div class="li-title">Add a cool-down</div><div class="li-sub">${cooldownFor(S.w).length} slow stretches at the end · about 2 min</div></div>${icon('plus')}</button>`);
+  const redraw = () => { if (!el) return; $('#ovList', el).innerHTML = listHtml(); hydrateThumbs($('#ovList', el)); bindRows(); };
+  // swipe a row left to remove it (with undo); hold it and drag to move it
+  function bindRows() {
+    $$('[data-swapentry]', el).forEach((b) => (b.onclick = async (ev) => {
+      ev.stopPropagation();
+      await closeIt();
+      await askSwap(+b.dataset.swapentry);
+    }));
+    $$('[data-entry]', el).forEach((b) => (b.onclick = async () => {
+      if (b.dataset.noclick) { delete b.dataset.noclick; return; }
+      const i = +b.dataset.entry;
+      await closeIt(true);
+      let target = S.steps.findIndex((x) => (x.kind === 'set' && x.entry === i && !S.log[i].sets[x.set]?.done));
+      if (target < 0) target = S.steps.findIndex((x) => isMove(x) && x.entry === i && x.round >= (S.log[i].sets.length || 0));
+      if (target < 0) target = S.steps.findIndex((x) => isMove(x) && x.entry === i);
+      if (target >= 0) enterStep(target);
+    }));
+    $('#addCool', el)?.addEventListener('click', () => {
+      restructure({ addCool: true });
+      toast('Cool-down added at the end', { icon: '🧊', ms: 1800 });
+      redraw();
+    });
+    $$('.ov-row.can-edit', el).forEach(gestures);
+  }
+  function removeEntry(i) {
+    const snap = snapshot();
+    restructure({ remove: i });
+    redraw();
+    toast(`Removed ${exName(S.log[i].ex)}`, { icon: '🗑️', ms: 4000, action: { label: 'Undo', run: () => { restore(snap); redraw(); } } });
+  }
+  function commitOrder() {
+    const order = $$('.ov-row', el).map((r) => +r.dataset.row);
+    restructure({ order });
+    redraw();
+  }
+  function gestures(row) {
+    const btn = row.querySelector('.li');
+    let x0 = 0, y0 = 0, dx = 0, mode = null, hold = null, ph = null, rows = [], startTop = 0;
+    const pt = (e) => (e.touches ? e.touches[0] : e);
+    const start = (e) => {
+      if (e.target.closest('[data-swapentry]') || (e.button != null && e.button !== 0)) return;
+      const p = pt(e);
+      x0 = p.clientX; y0 = p.clientY; dx = 0; mode = 'maybe';
+      hold = setTimeout(() => { if (mode === 'maybe') beginDrag(); }, 380);
+    };
+    const beginDrag = () => {
+      mode = 'drag';
+      buzz(15);
+      btn.dataset.noclick = '1';
+      rows = $$('.ov-row', el);
+      startTop = row.offsetTop;
+      ph = document.createElement('div');
+      ph.className = 'ov-ph';
+      ph.style.height = row.offsetHeight + 'px';
+      row.after(ph);
+      row.classList.add('lifted');
+      row.style.top = startTop + 'px';
+    };
+    const move = (e) => {
+      if (!mode) return;
+      const p = pt(e);
+      const mx = p.clientX - x0, my = p.clientY - y0;
+      if (mode === 'maybe') {
+        if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) { clearTimeout(hold); mode = null; return; } // scrolling
+        if (Math.abs(mx) > 10) { clearTimeout(hold); mode = 'swipe'; btn.dataset.noclick = '1'; }
+        else return;
+      }
+      if (e.cancelable) e.preventDefault();
+      if (mode === 'swipe') {
+        dx = Math.min(0, mx);
+        btn.style.transform = `translateX(${dx}px)`;
+        row.classList.toggle('armed', dx < -row.offsetWidth * 0.35);
+      } else if (mode === 'drag') {
+        row.style.top = startTop + my + 'px';
+        // move the gap to where the row would land, among the moves that can still move
+        const mid = startTop + my + row.offsetHeight / 2;
+        const others = rows.filter((r) => r !== row && r.classList.contains('can-edit'));
+        const before = others.find((r) => mid < r.offsetTop + r.offsetHeight / 2);
+        if (before) before.before(ph); else others.at(-1)?.after(ph);
+      }
+    };
+    const end = () => {
+      clearTimeout(hold);
+      if (mode === 'swipe') {
+        const gone = dx < -row.offsetWidth * 0.35;
+        btn.style.transition = 'transform .2s';
+        btn.style.transform = gone ? 'translateX(-110%)' : '';
+        if (gone) setTimeout(() => removeEntry(+row.dataset.row), 180);
+        else setTimeout(() => { btn.style.transition = ''; row.classList.remove('armed'); }, 220);
+        setTimeout(() => delete btn.dataset.noclick, 50);
+      } else if (mode === 'drag') {
+        ph.replaceWith(row);
+        row.classList.remove('lifted');
+        row.style.top = '';
+        setTimeout(() => delete btn.dataset.noclick, 50);
+        commitOrder();
+      }
+      mode = null;
+    };
+    row.addEventListener('touchstart', start, { passive: true });
+    row.addEventListener('touchmove', move, { passive: false });
+    row.addEventListener('touchend', end);
+    row.addEventListener('touchcancel', end);
+    row.addEventListener('mousedown', (e) => { start(e); const mm = (ev) => move(ev); const mu = () => { end(); window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu); }; window.addEventListener('mousemove', mm); window.addEventListener('mouseup', mu); });
+  }
+  let closeIt = async () => {};
+  sheet(`<div class="dialog"><h3>Workout overview</h3><p class="muted small">Tap a move to jump to it, ${icon('swap')} to swap it. Swipe left to remove one, or hold and drag to move it.</p><div class="list ov-list" id="ovList">${listHtml()}</div></div>`, {
+    onMount(node, close) {
+      el = node;
+      closeIt = async (jumping = false) => { await close(); if (!was && S?.paused && !jumping) togglePause(false, true); if (jumping && !was && S?.paused) togglePause(false); };
+      bindRows();
     },
+    onDismiss() { if (!was && S?.paused) togglePause(false, true); },
   });
 }
 

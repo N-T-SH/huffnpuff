@@ -6,7 +6,7 @@
   major `X.0.0` for a big change in what the app is. Write notes for users, not developers.
 - Keep `const VERSION = 'pulse-vX.Y.Z'` in `sw.js` in step (the deploy swaps in the commit hash anyway).
 - New files the app loads go in the service worker's `ASSETS` list in `sw.js`.
-- Smoke tests: `npx http-server -p 8080 -s -c-1 .` then `node tools/smoke.mjs` (and smoke2–6).
+- Smoke tests: `npx http-server -p 8080 -s -c-1 .` then `node tools/smoke.mjs` (and smoke2–7).
   Playwright must match the browsers in `/opt/pw-browsers` (`npm i --no-save playwright@<version>`).
 
 ## Moves (`js/exercises.js`)
@@ -20,8 +20,11 @@
   and gets an area in `ZONE_BY_KIT` (`js/workouts.js`).
 
 ## Designing workouts (`js/workouts.js`)
-- Gym sessions (`g({...})`) should estimate 40–50 minutes with `estimateMinutes` (it counts each item's
-  `rest` between self-paced sets) and open with a few minutes on a cardio machine.
+- Gym sessions (`g({...})`) should estimate 40–50 minutes with `estimateMinutes` and open with a few minutes on a
+  cardio machine. The estimate is real-world time, calibrated against actual sessions: per gym move ~3½ min to get
+  to and set up the station (warm-up set included), ~35 s handling per set, 4 s a rep, plus each item's `rest`
+  between sets (lighter overheads at home). That means about 4–5 moves per gym session, not 8–9.
+- Smoke7 covers editing mid-workout (swipe to remove + undo, hold-and-drag reorder, add a cool-down).
 - Order matters: big compound lifts before isolation, hinges before the machines that tire the same muscles,
   floor/mat work at the end. Gym sessions are re-ordered by `flow()` into areas of the gym (cardio, racks,
   free weights, machines, cables, rig, turf, floor) in the order each area is first needed — so author items
