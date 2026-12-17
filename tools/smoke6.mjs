@@ -59,5 +59,18 @@ await click('[data-where="gym"]'); await p.waitForTimeout(800);
 console.log('back at gym:', await today());
 const planAfter = await p.evaluate(async () => JSON.stringify((await import('/js/store.js')).get('plan')));
 console.log('plan unchanged:', planBefore === planAfter);
+// the Gym filter on Workouts
+await p.evaluate(() => (location.hash = '#/workouts')); await p.waitForTimeout(800);
+await click('[data-f="gym"], .chip:has-text("Gym")'); await p.waitForTimeout(600);
+console.log('gym filter:', await p.locator('.wk-card').count(), 'sessions');
+await shot('g5-gym-filter');
+// a new week: the plan rebuilds from what was done (pretend the plan was built last week)
+const before = await p.evaluate(async () => JSON.stringify((await import('/js/store.js')).get('plan')));
+await p.evaluate(async () => { const st = await import('/js/store.js'); await st.set('planWeek', '2000-1-3'); });
+await p.reload(); await p.waitForTimeout(2500);
+const after = await p.evaluate(async () => JSON.stringify((await import('/js/store.js')).get('plan')));
+console.log('rebuilt for the new week:', before !== after, '· toast:', (await p.locator('.toast').allTextContents()).join(' | ').slice(0, 60));
+await p.evaluate(() => (location.hash = '#/me')); await p.waitForTimeout(800);
+console.log('weekly toggle:', await p.locator('[data-set="autoPlan"]').count());
 console.log(errors.length ? errors.join('\n') : 'NO ERRORS');
 await b.close();

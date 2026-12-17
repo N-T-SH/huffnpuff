@@ -13,7 +13,7 @@ import { go, back } from '../app.js';
 import * as stats from '../stats.js';
 
 const FILTERS = [
-  ['foryou', '✨ For you'], ['all', 'All'], ['quick', '⚡ ≤ 12 min'], ['Full body', 'Full body'], ['Upper body', 'Upper'], ['Lower body', 'Lower'],
+  ['foryou', '✨ For you'], ['all', 'All'], ['gym', '🏢 Gym'], ['quick', '⚡ ≤ 12 min'], ['Full body', 'Full body'], ['Upper body', 'Upper'], ['Lower body', 'Lower'],
   ['Core', 'Core'], ['Cardio', 'Cardio'], ['Mobility', 'Mobility'], ['mine', '🧩 Mine'], ['fav', '♥ Saved'],
 ];
 let filter = 'foryou'; // the library opens on what suits you
@@ -27,6 +27,7 @@ function filtered() {
     if (onlyMine && !canDo(w, owned)) return false;
     if (filter === 'foryou') return fitsMe(w, { ...profile, equipment: owned });
     if (filter === 'all') return true;
+    if (filter === 'gym') return !!w.gym;
     if (filter === 'quick') return estimateMinutes(w) <= 12;
     if (filter === 'mine') return !w.builtin;
     if (filter === 'fav') return favs.has(w.id);

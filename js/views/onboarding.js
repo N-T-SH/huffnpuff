@@ -1,6 +1,6 @@
 // Huff n Puff — first-run onboarding.
 import * as store from '../store.js';
-import { generatePlan, getWorkout, LIMITS } from '../workouts.js';
+import { generatePlan, getWorkout, LIMITS, markPlanWeek } from '../workouts.js';
 import { esc, icon, $, $$ } from '../ui.js';
 import { DEFAULT_AVATAR } from '../cast.js';
 import { ClayPlayer } from '../clay.js';
@@ -204,6 +204,7 @@ async function finish() {
   const profile = { name: st.name || '', goal: st.goal, level: st.level, equipment: st.equipment, limits: st.limits, days: st.days, weightKg: kg, created: Date.now() };
   await store.set('profile', profile);
   await store.set('plan', generatePlan(st));
+  await markPlanWeek(); // next week's plan gets rebuilt from what you do this week
   await store.set('settings', { ...store.settings(), units: st.units, weeklyGoal: Math.max(1, st.days.length), avatar: st.avatar });
   if (bw) await store.addWeight({ date: Date.now(), kg, value: bw });
   go('/', { replace: true });

@@ -48,6 +48,7 @@ export const view = {
 
       <div class="section"><div class="section-h"><h2>Weekly plan</h2><button class="link" id="regen">Rebuild</button></div>
         ${hasGym() && where() === 'home' ? '<p class="muted small mb">Showing your home sessions. Switch back to the gym on the Today screen.</p>' : ''}
+        <div class="card mb">${toggle('autoPlan', 'Rebuild every week', `Each ${(store.settings().weekStart ?? 1) === 0 ? 'Sunday' : 'Monday'} the plan is rebuilt from what you did: missed sessions first, fresh versions of the rest`, store.settings().autoPlan !== false, 'calendar', 'var(--pink)')}</div>
         <div class="card">${order.map((d) => {
           const w = plan[d] ? getWorkout(placed[d] || plan[d]) : null; // shown for where you're training
           return `<button class="li" data-day="${d}"><span class="set-ic" style="background:${w ? w.color : 'var(--track)'};color:${w ? '#fff' : 'var(--muted)'}">${w ? w.emoji : '·'}</span><div class="li-main"><div class="li-title">${DAY_NAMES[d]}</div><div class="li-sub">${w ? `${esc(w.name)} · ${estimateMinutes(w)} min` : 'Rest day'}</div></div>${icon('chev', 'chev')}</button>`;

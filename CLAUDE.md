@@ -36,4 +36,8 @@
   closest loaded alternative (`adaptWorkout`), and a plan falls back if a session loses too much.
 - The weekly plan is never rewritten by the Gym / Home switch: `placedPlan()` maps each planned session to a
   counterpart for where you train. Any new session should have a sensible counterpart (same focus/level).
+- Weekly plan: the rotation (`gymRotation` / the home switch in `generatePlan`) sets the kind of session per day;
+  `planFrom` then orders the week (missed sessions first, then the family trained longest ago) and picks a
+  version per family (`FAMILY`: A/B variants) by recency and last week's muscle load. `weeklyReplan()` rebuilds it
+  once a week (`planWeek`, `autoPlan` setting). A new session needs a `FAMILY` entry to join the rotation.
 - Swaps are stored by the item's original index (`_i`), so re-ordering is safe; keep `_i` when transforming items.

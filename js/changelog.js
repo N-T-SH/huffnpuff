@@ -2,6 +2,12 @@
 // Every push adds or extends an entry: patch (x.y.Z) for fixes and polish, minor (x.Y.0) for new
 // features, major (X.0.0) for a big change in what the app is (like the rename to Huff n Puff).
 export const CHANGELOG = [
+  { v: '2.12.0', date: '2026-12-17', title: 'A plan that learns your week', notes: [
+    'Your weekly plan now rebuilds itself at the start of each week from what you actually did: sessions you missed come first, then whatever you trained longest ago',
+    'Nine new gym sessions (Push B, Pull B, Legs B, Full Body Free Weights, Engine Room and more) so the plan alternates versions instead of repeating',
+    'It also leans toward muscles that got the least work last week, and you can switch the weekly rebuild off under You → Weekly plan',
+    'New 🏢 Gym filter on the Workouts screen',
+  ] },
   { v: '2.11.0', date: '2026-12-10', title: 'Cool-downs for what you worked', notes: [
     'Cool-downs now stretch the muscles the session actually worked: triceps, chest and shoulders after a push day, quads and hips after legs',
     'Seven new stretches: chest opener, overhead triceps, cross-body shoulder, standing quad, wall calf, side lunge and forearm & wrist',

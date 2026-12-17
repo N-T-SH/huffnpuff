@@ -243,6 +243,64 @@ g({
   items: [t('spin-bike', 480), t('foam-roll', 60, 2), s('band-pull-apart', 2, 15, 30), t('dead-hang', 30, 2), t('hip-flexor-stretch', 45, 2), t('hamstring-stretch', 45, 2), t('childs-pose', 60), t('elliptical', 480)],
 });
 
+/* ---------- B sessions: same job, different moves, so the weekly plan can alternate ---------- */
+g({
+  id: 'gym-machines-b', name: 'Machine Full Body B', emoji: '🏗️', color: '#22b8c9', focus: 'Full body', tag: 'Gym',
+  desc: 'A second lap of the machines: legs, chest, back and hamstrings with different kit.',
+  items: [t('elliptical', 300), s('leg-press', 3, 12, 60), s('pec-fly', 3, 12, 60), s('assisted-chin', 3, 8, 75), s('leg-curl', 2, 12, 60)],
+});
+g({
+  id: 'gym-upper-machines-b', name: 'Upper Body Machines B', emoji: '🦾', color: '#7b3fe4', focus: 'Upper body', tag: 'Gym',
+  desc: 'Shoulders, back, chest and arms on the machines and cables you didn’t use last time.',
+  items: [t('spin-bike', 300), s('shoulder-press-machine', 3, 12, 60), s('seated-row', 3, 12, 60), s('pec-fly', 3, 12, 60), s('rear-delt-fly', 2, 15, 45)],
+});
+g({
+  id: 'gym-lower-machines-b', name: 'Lower Body Machines B', emoji: '🦵', color: '#22c7b4', focus: 'Lower body', tag: 'Gym',
+  desc: 'Smith squats, glutes and inner thighs, then a quad finisher.',
+  items: [t('elliptical', 300), s('smith-squat', 3, 10, 90), s('glute-kickback', 3, 12, 45), s('hip-adduction', 3, 15, 45), s('leg-extension', 3, 12, 60)],
+});
+g({
+  id: 'gym-push-b', name: 'Gym Push B', emoji: '🫸', color: '#e5484d', focus: 'Upper body', level: 'intermediate', tag: 'Gym',
+  desc: 'Dumbbell bench, landmine press, cable crossovers and dips.',
+  items: [t('rower', 300), s('db-bench', 4, 10, 90), s('landmine-press', 3, 10, 75), s('cable-crossover', 3, 12, 60), s('dip', 3, 8, 90)],
+});
+g({
+  id: 'gym-pull-b', name: 'Gym Pull B', emoji: '🫷', color: '#3d7bff', focus: 'Upper body', level: 'intermediate', tag: 'Gym',
+  desc: 'Chin-ups, barbell rows, rear delts and hammer curls.',
+  items: [t('rower', 300), s('assisted-chin', 4, 8, 90), s('bb-row', 3, 8, 120), s('rear-delt-fly', 3, 15, 45), s('hammer-curl', 3, 12, 45)],
+});
+g({
+  id: 'gym-legs-b', name: 'Gym Legs B', emoji: '🦿', color: '#1fae9c', focus: 'Lower body', level: 'intermediate', tag: 'Gym',
+  desc: 'Trap bar deadlifts, split squats, then quads and calves on the machines.',
+  items: [t('spin-bike', 300), s('trap-bar-deadlift', 4, 6, 150), s('split-squat', 3, 8, 90), s('leg-extension', 3, 12, 60), s('seated-calf', 2, 15, 45)],
+});
+g({
+  id: 'gym-full-b', name: 'Full Body Free Weights', emoji: '⚡', color: '#8f7cff', focus: 'Full body', level: 'intermediate', tag: 'Gym',
+  desc: 'Squat, incline press, row and hip thrust: the whole body, mostly off the machines.',
+  items: [t('rower', 300), s('bb-squat', 3, 8, 120), s('incline-db-press', 3, 10, 90), s('seated-row', 3, 10, 75), s('hip-thrust', 3, 10, 75)],
+});
+g({
+  id: 'gym-conditioning-b', name: 'Engine Room', emoji: '🚂', color: '#ff6b57', focus: 'Cardio', level: 'intermediate', tag: 'Gym',
+  desc: 'Ski, ropes, box jumps, rower, wall balls and the sled. Four rounds, keep moving.',
+  mode: 'circuit', work: 50, rest: 15, rounds: 4, roundRest: 60,
+  items: [c('ski-erg'), c('battle-rope'), c('box-jump'), c('rower'), c('wall-ball'), c('sled-push'), c('air-bike'), c('kb-swing')],
+});
+g({
+  id: 'gym-core-b', name: 'Core & Carry', emoji: '🧱', color: '#5b3fa8', focus: 'Core', level: 'intermediate', tag: 'Gym',
+  desc: 'Back extensions, chops and hanging raises with sled pushes in between.',
+  items: [t('rower', 240), s('back-extension', 3, 12, 45), s('cable-woodchop', 3, 10, 45), s('hanging-knee-raise', 3, 10, 60), t('sled-push', 30, 4), t('plank', 45, 3)],
+});
+
+// sessions that do the same job: the weekly plan picks one of each family per slot, alternating them
+const FAMILY = {
+  'gym-machines': 'full', 'gym-machines-b': 'full', 'gym-upper-machines': 'upper-m', 'gym-upper-machines-b': 'upper-m',
+  'gym-lower-machines': 'lower-m', 'gym-lower-machines-b': 'lower-m', 'gym-push': 'push', 'gym-push-b': 'push',
+  'gym-pull': 'pull', 'gym-pull-b': 'pull', 'gym-legs': 'legs', 'gym-legs-b': 'legs', 'gym-strength': 'strength', 'gym-full-b': 'full',
+  'gym-conditioning': 'conditioning', 'gym-conditioning-b': 'conditioning', 'gym-cardio': 'cardio', 'gym-core': 'core', 'gym-core-b': 'core',
+  'gym-recovery': 'recovery',
+};
+for (const w of W) w.family = FAMILY[w.id] || `${w.gym ? 'gym' : 'home'}:${w.focus}`;
+
 export const BUILTIN_WORKOUTS = W;
 
 /* ---------- limitations: moves to steer around (set in onboarding / profile) ---------- */
@@ -760,8 +818,12 @@ function gymRotation(goal, level) {
   }
 }
 
+// The rotation says what kind of session each training day gets; the week is then fitted to what you've
+// actually been doing: sessions you missed come first, the areas you trained longest ago next, and for
+// each day the version of that session (A or B) you haven't done lately, leaning toward muscles that
+// got the least work in the last week.
 function planFrom(rotation, profile) {
-  const { days = [1, 3, 5] } = profile;
+  const { days = [1, 3, 5], equipment = [], level = 'beginner' } = profile;
   // with limitations, a workout that would lose most of its moves gives way to a gentler one
   const avoid = avoided(profile.limits || []);
   if (avoid.size) {
@@ -775,10 +837,89 @@ function planFrom(rotation, profile) {
       return alt || id;
     });
   }
+  const ws = store.settings().weekStart ?? 1;
+  const order = days.slice().sort((a, b) => ((a - ws + 7) % 7) - ((b - ws + 7) % 7));
+  let slots = order.map((_, i) => rotation[i % rotation.length]);
+  const fam = (id) => W.find((x) => x.id === id)?.family || id;
+
+  // what you've done: when each session and each kind of session last happened
+  const now = Date.now();
+  const sessions = store.get('sessions') || [];
+  const lastDone = {}, famLast = {};
+  for (const s of sessions) {
+    lastDone[s.workoutId] = Math.max(lastDone[s.workoutId] || 0, s.start);
+    famLast[fam(s.workoutId)] = Math.max(famLast[fam(s.workoutId)] || 0, s.start);
+  }
+  // last week's plan, minus what got done: those come first this week
+  const doneFams = new Set(sessions.filter((s) => s.start > now - 7 * 864e5).map((s) => fam(s.workoutId)));
+  const missed = Object.values(store.get('plan') || {}).filter(Boolean).map(fam).filter((f) => !doneFams.has(f));
+  const kinds = slots.map((id, i) => ({ id, i, f: fam(id) }));
+  kinds.sort((a, b) => (missed.includes(a.f) ? 0 : 1) - (missed.includes(b.f) ? 0 : 1) || (famLast[a.f] || 0) - (famLast[b.f] || 0) || a.i - b.i);
+  slots = kinds.map((k) => k.id);
+
+  // pick the version of each session: not one already this week, not one done in the last week or so,
+  // and one that works muscles that have had little lately
+  const load = muscleLoad7();
+  const lv = LEVELS.indexOf(level);
+  const used = new Set();
+  const picked = slots.map((id) => {
+    const base = W.find((x) => x.id === id);
+    const f = fam(id);
+    const cands = W.filter((x) => x.family === f && (x.id === id || (canDo(x, equipment) && LEVELS.indexOf(x.level || 'beginner') <= lv)));
+    let best = id, bestSc = -Infinity;
+    for (const c of cands) {
+      const ago = lastDone[c.id] ? (now - lastDone[c.id]) / 864e5 : Infinity;
+      const ms = [...new Set(workoutExercises(c).flatMap((e) => e.primary))];
+      const need = ms.reduce((n, m) => n + Math.max(0, 8 - (load[m] || 0)), 0) / Math.max(1, ms.length) * 0.25;
+      const sc = (used.has(c.id) ? -10 : 0) - (ago < 7 ? 6 : ago < 14 ? 3 : 0) + (ago === Infinity ? 0.5 : 0) + need + (c.id === base?.id ? 0.3 : 0);
+      if (sc > bestSc) { best = c.id; bestSc = sc; }
+    }
+    used.add(best);
+    return best;
+  });
   const plan = {};
-  days.slice().sort().forEach((d, i) => { plan[d] = rotation[i % rotation.length]; });
+  order.forEach((d, i) => { plan[d] = picked[i]; });
   return plan;
 }
+// sets per muscle over the last week (main muscles count fully, the rest half)
+function muscleLoad7() {
+  const load = {};
+  for (const s of store.get('sessions') || []) {
+    if (s.start < Date.now() - 7 * 864e5) continue;
+    for (const e of s.entries || []) {
+      const ex = getEx(e.ex);
+      if (!ex) continue;
+      const n = (e.sets || []).filter((x) => x?.done).length;
+      ex.primary.forEach((m) => (load[m] = (load[m] || 0) + n));
+      ex.secondary.forEach((m) => (load[m] = (load[m] || 0) + n * 0.5));
+    }
+  }
+  return load;
+}
+
+// A new week, a new plan: rebuilt from what you did last week (you can switch this off in You).
+// Your own edits hold until the week is over.
+const weekKeyOf = (t) => {
+  const d = new Date(t);
+  const ws = store.settings().weekStart ?? 1;
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - ((d.getDay() - ws + 7) % 7));
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+};
+export async function weeklyReplan(now = Date.now()) {
+  const profile = store.get('profile');
+  const plan = store.get('plan');
+  if (!profile || !plan || store.settings().autoPlan === false) return false;
+  const wk = weekKeyOf(now);
+  const last = store.get('planWeek');
+  if (last === wk) return false;
+  await store.set('planWeek', wk);
+  if (!last) return false; // first time we're keeping track: leave this week's plan alone
+  const days = Object.keys(plan).filter((d) => plan[d]).map(Number);
+  await store.set('plan', generatePlan({ ...profile, days: days.length ? days : profile.days }));
+  return true;
+}
+export const markPlanWeek = () => store.set('planWeek', weekKeyOf(Date.now()));
 
 /* ---------- lookup (built-ins + user-made) ---------- */
 export function allWorkouts() {

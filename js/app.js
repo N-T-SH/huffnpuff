@@ -2,7 +2,7 @@
 import * as store from './store.js';
 import { STATIC_FILTER } from './clay.js';
 import { $, $$, toast, hydrateThumbs, icon } from './ui.js';
-import { getWorkout, estimateMinutes } from './workouts.js';
+import { getWorkout, estimateMinutes, weeklyReplan } from './workouts.js';
 import { calories } from './stats.js';
 import { trackView, trackEvent } from './analytics.js';
 import { BUILTIN_WORKOUTS } from './workouts.js';
@@ -194,6 +194,8 @@ async function repairDurations() {
 async function boot() {
   await store.init();
   await repairDurations().catch(() => {});
+  // a new week: rebuild the plan from what you did last week
+  const replanned = await weeklyReplan().catch(() => false);
   applyTheme();
   document.body.insertAdjacentHTML('afterbegin', STATIC_FILTER);
   const onNav = () => { if (location.hash !== renderedHash) render(); };
@@ -202,6 +204,12 @@ async function boot() {
   store.onChange((k) => { if (k === 'settings') applyTheme(); });
   await render();
   registerSW();
+  if (replanned) toast('New week, new plan: built from what you did last week', { icon: '📅', ms: 4500, action: { label: 'See it', run: () => go('/me') } });
+  // left open over the weekend? rebuild when you come back to it
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState !== 'visible' || parseHash().path.startsWith('/play')) return;
+    if (await weeklyReplan().catch(() => false)) { toast('New week, new plan', { icon: '📅' }); if (parseHash().path === '/') render(); }
+  });
   // offer to resume an interrupted workout
   const active = store.get('active');
   const { path } = parseHash();

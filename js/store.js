@@ -25,6 +25,7 @@ export const DEFAULT_SETTINGS = {
   batterySaver: 'auto', // 'auto' (on below 30% battery) | 'on' | 'off'
   analytics: true, // anonymous usage counts (js/analytics.js); the user can switch them off
   weeklyGoal: 3,
+  autoPlan: true, // rebuild the weekly plan at the start of each week from what you did
 };
 
 const DEFAULTS = {
@@ -41,6 +42,7 @@ const DEFAULTS = {
   attempts: [], // recent workout starts: { workoutId, at, pct, done }
   swaps: {}, // your own move swaps: { workoutId: { itemIndex: exId } }
   levels: {}, // progressive overload: { workoutId: { level, credit, weeks, week, strikes } }
+  planWeek: null, // the week (its first day) the plan was last built for
 };
 
 let db = null;
