@@ -2,8 +2,8 @@
 
 Everything another agent (or person) needs to pick this project up: how to get at it, how it fits together,
 how to change it safely, and — just as important — the taste and preferences of the owner, learned over many
-rounds of feedback. Read this before changing anything. The short rules in `CLAUDE.md` still apply; this is
-the long version.
+rounds of feedback. Read this before changing anything. It is self-contained: everything in `CLAUDE.md` (a
+short checklist for Claude Code sessions) is covered here too.
 
 ---
 
@@ -54,7 +54,8 @@ Analytics never send from `localhost`. To start fresh in a browser, clear site d
 
 ```
 index.html              shell, meta/OG tags, the app's <main>, toasts host
-manifest.webmanifest    PWA manifest (theme/background #1a1524 — see §9 "yellow strip")
+manifest.webmanifest    PWA manifest. Keep theme/background colour dark (#1a1524): a yellow value there showed
+                        as a yellow strip under the app on Android, which the owner spotted and had removed
 sw.js                   service worker: precaches ASSETS (cache-first), network-first navigation
 css/app.css             all styles; CSS variables at the top (colours, clay shadows, fonts)
 js/app.js               router (hash routes), boot, weekly re-plan, install prompt, VERSION (from changelog)
@@ -118,10 +119,16 @@ sled, …). The 3D body is posed from the rig. Gym moves also get a `MACHINE` la
 - Pipeline for showing/playing a workout: `getWorkout(id)` = base → `applySwaps` → `applyProgression` →
   `adaptWorkout` (limits + missing kit) → `flow` (gym area order). Items keep `_i` (original index) throughout.
 - **Gym sessions** (`g({...})`, `gym: true`) are 40–50 min by `estimateMinutes`, open on a cardio machine,
-  have a `FAMILY` (A/B variants) and get ordered by gym area (`ZONES`).
+  and have a `FAMILY` (A/B variants). `flow()` re-orders them by gym area (`ZONES`: cardio, racks, free weights,
+  machines, cables, rig, turf, floor) in the order each area is first needed, floor last. So write items in
+  training order (big compound lifts first, hinges before the machines that tire the same muscles) and check
+  the flowed result still reads as a sensible walk round the gym.
 - **Estimates are real-world time** (calibrated with the owner): gym moves cost ~3½ min setup each (walk,
   wait, set the machine, warm-up set), ~35 s per set, 4 s a rep, plus rests. ≈ 4–5 moves per gym session.
-- **Cool-downs** are picked from `STRETCHES` by the session's actual muscle load.
+- **Cool-downs** are picked from `STRETCHES` by the session's actual muscle load (main muscles count ×2,
+  sets multiply, timed cardio blocks count half): four stretches chosen in turn, each easing off the muscles it
+  covers so the next reaches somewhere else; floor stretches last. A new stretch needs honest primary/secondary
+  muscles, since that's all the picker matches on.
 - **Gym / Home:** `placedPlan()` maps the saved plan to counterparts for where you train (`kitNow()`).
 - **Weekly plan:** a rotation per goal/level sets the kind of session per day; `planFrom` orders the week
   (missed first, then least recently trained family) and picks versions by recency + last week's muscle load.
