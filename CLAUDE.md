@@ -1,5 +1,8 @@
 # Huff n Puff — notes for contributors (and Claude)
 
+The full guide (architecture, data, tools, the owner's taste and preferences, known issues) is in
+`AGENTS.md`. Read it before a non-trivial change; these are the rules you must not skip.
+
 ## Shipping
 - Every push updates `js/changelog.js`: add an entry at the top (or extend the newest one if it hasn't
   shipped yet) and bump the version. Patch `x.y.Z` for fixes and polish, minor `x.Y.0` for new features,

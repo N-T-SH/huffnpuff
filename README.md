@@ -64,6 +64,8 @@ The app is published at **https://huffnpuff.club/**.
 
 ## Development
 
+Working on the project (people or agents): start with [`AGENTS.md`](AGENTS.md).
+
 Huff n Puff is plain HTML, CSS and ES modules, with **no build step**. The only dependency is a vendored three.js subset.
 
 ```bash
