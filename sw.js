@@ -1,5 +1,5 @@
 // Huff n Puff service worker — offline-first app shell.
-const VERSION = 'pulse-v2.12.0';
+const VERSION = 'pulse-v2.13.0';
 const ASSETS = [
   './',
   './index.html',
@@ -17,6 +17,7 @@ const ASSETS = [
   './js/sharecard.js',
   './js/views/shared.js',
   './js/swap.js',
+  './js/taste.js',
   './js/c3d/faces.js',
   './js/c3d/hands.js',
   './js/cast.js',
@@ -37,6 +38,7 @@ const ASSETS = [
   './js/views/builder.js',
   './js/views/cast.js',
   './js/views/character.js',
+  './js/views/learned.js',
   './js/views/more.js',
   './js/views/changelog.js',
   './js/changelog.js',

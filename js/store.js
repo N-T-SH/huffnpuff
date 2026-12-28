@@ -28,6 +28,20 @@ export const DEFAULT_SETTINGS = {
   autoPlan: true, // rebuild the weekly plan at the start of each week from what you did
 };
 
+export const DEFAULT_TASTE = {
+  banned: {},          // { [exId]: { why, at } } — swapped out everywhere
+  alwaysSwap: {},      // { [fromId]: { to, why, at } } — global move replacement
+  dismissedSwaps: {},  // { [`${from}->${to}`]: at }
+  workoutVotes: {},    // { [workoutId]: { v: 1 | -1, why, at } }
+  ignoredWorkouts: {}, // { [workoutId]: at } — ignore ratings/early quits before timestamp
+  daysLearned: null,   // { from: number[], to: number[], why, at } | null
+  dismissedDays: null, // string | null (sorted weekday signature, e.g. '2,4,6')
+  daysOff: false,      // true = disable automatic training-day shifting
+  pace: { gym: [], home: [] }, // recent implied setup seconds per strength move (max 8 each)
+  paceOff: false,      // true = disable setup-time calibration
+  paceSeeded: false,   // one-off flag after scanning existing session history
+};
+
 const DEFAULTS = {
   profile: null,
   settings: DEFAULT_SETTINGS,
@@ -43,6 +57,7 @@ const DEFAULTS = {
   swaps: {}, // your own move swaps: { workoutId: { itemIndex: exId } }
   levels: {}, // progressive overload: { workoutId: { level, credit, weeks, week, strikes } }
   planWeek: null, // the week (its first day) the plan was last built for
+  taste: DEFAULT_TASTE, // learned preferences: bans, always-swaps, votes, habits, pace
 };
 
 let db = null;
@@ -97,6 +112,11 @@ export async function init() {
   }
   for (const [k, v] of Object.entries(DEFAULTS)) if (cache[k] === undefined) cache[k] = structuredClone(v);
   cache.settings = { ...DEFAULT_SETTINGS, ...cache.settings };
+  cache.taste = {
+    ...structuredClone(DEFAULT_TASTE),
+    ...(cache.taste || {}),
+    pace: { ...structuredClone(DEFAULT_TASTE.pace), ...(cache.taste?.pace || {}) },
+  };
   // ask the browser not to evict our data
   try { if (navigator.storage?.persist && !(await navigator.storage.persisted())) navigator.storage.persist(); } catch { /* ignore */ }
 }
@@ -178,6 +198,11 @@ export async function importData(data) {
   if (!data || data.app !== 'pulse') throw new Error('Not a Huff n Puff backup file');
   for (const k of Object.keys(DEFAULTS)) if (k in data && k !== 'active') await set(k, data[k]);
   cache.settings = { ...DEFAULT_SETTINGS, ...cache.settings };
+  cache.taste = {
+    ...structuredClone(DEFAULT_TASTE),
+    ...(cache.taste || {}),
+    pace: { ...structuredClone(DEFAULT_TASTE.pace), ...(cache.taste?.pace || {}) },
+  };
 }
 export async function resetAll() {
   for (const [k, v] of Object.entries(DEFAULTS)) await set(k, structuredClone(v));

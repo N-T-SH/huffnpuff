@@ -2,6 +2,14 @@
 // Every push adds or extends an entry: patch (x.y.Z) for fixes and polish, minor (x.Y.0) for new
 // features, major (X.0.0) for a big change in what the app is (like the rename to Huff n Puff).
 export const CHANGELOG = [
+  { v: '2.13.0', date: '2026-12-28', title: 'Learns your taste', notes: [
+    'New Learned from you screen under You → Training: see every rule the app has picked up, why it happened, and undo any of them',
+    'Never show a move again: tap 🚫 on a move’s page or toggle it when swapping to replace it across your workouts, warm-ups and cool-downs',
+    'Swap the same move twice and the app offers to make it permanent across every workout (without creating duplicates)',
+    'Removed and skipped moves rank lower automatically; thumbs-up moves steer suggestions and sit at the top of the workout builder',
+    'Weekly plans shift to the days you really train, favour workouts you rate highly or mark “More like this”, and trim back those you rate low or leave early',
+    'Session time estimates learn your real setup pace per move after a couple of finished workouts',
+  ] },
   { v: '2.12.0', date: '2026-12-17', title: 'A plan that learns your week', notes: [
     'Your weekly plan now rebuilds itself at the start of each week from what you actually did: sessions you missed come first, then whatever you trained longest ago',
     'Nine new gym sessions (Push B, Pull B, Legs B, Full Body Free Weights, Engine Room and more) so the plan alternates versions instead of repeating',

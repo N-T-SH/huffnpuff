@@ -9,6 +9,7 @@ import { go, back } from '../app.js';
 import { allWorkouts } from '../workouts.js';
 import { characterFor, nameOf } from '../cast.js';
 import { vote, setVote, votes, report, mostSkipped } from '../feedback.js';
+import { isBanned, banMove, unbanMove, getTaste } from '../taste.js';
 
 let q = '';
 let cat = 'all';
@@ -16,9 +17,11 @@ let muscle = null;
 let equip = null;
 let showHidden = false;
 
+const isHidden = (id) => vote(id) < 0 || isBanned(id);
+
 function matches(ex) {
-  if (!showHidden && vote(ex.id) < 0) return false;
-  if (showHidden === 'only' && vote(ex.id) >= 0) return false;
+  if (!showHidden && isHidden(ex.id)) return false;
+  if (showHidden === 'only' && !isHidden(ex.id)) return false;
   if (cat !== 'all' && ex.cat !== cat) return false;
   if (muscle && !ex.primary.includes(muscle) && !ex.secondary.includes(muscle)) return false;
   if (equip && !ex.equip.includes(equip)) return false;
@@ -51,22 +54,26 @@ export function bindVotes(root, after) {
 }
 
 function card(ex) {
-  return `<div class="ex-wrap${vote(ex.id) < 0 ? ' voted-down' : ''}"><a class="ex-card" href="#/exercise/${ex.id}">${thumb(ex.id)}<div class="ex-name">${esc(ex.name)}</div><div class="ex-meta">${ex.primary.map((m) => MUSCLES[m]).slice(0, 2).join(' · ')}</div></a>${voteBtns(ex.id)}</div>`;
+  return `<div class="ex-wrap${isHidden(ex.id) ? ' voted-down' : ''}"><a class="ex-card" href="#/exercise/${ex.id}">${thumb(ex.id)}<div class="ex-name">${esc(ex.name)}</div><div class="ex-meta">${ex.primary.map((m) => MUSCLES[m]).slice(0, 2).join(' · ')}</div></a>${voteBtns(ex.id)}</div>`;
 }
 
 function feedbackSheet(sheet, toast) {
   const sk = mostSkipped(8);
   const fb = votes();
+  const banned = Object.keys(getTaste().banned || {}).map(getEx).filter(Boolean);
   const up = Object.keys(fb).filter((id) => fb[id] > 0).map(getEx).filter(Boolean);
   const down = Object.keys(fb).filter((id) => fb[id] < 0).map(getEx).filter(Boolean);
   const pills = (l) => (l.length ? `<div class="row wrap gap-s">${l.map((e) => `<a class="pill" href="#/exercise/${e.id}">${esc(e.name)}</a>`).join('')}</div>` : '<p class="muted small">Nothing yet.</p>');
   sheet(`<div class="dialog"><h3 class="graffiti">Move feedback</h3>
     <p class="muted small">Next time the move library gets refreshed, the most-skipped and thumbs-down moves are archived, and your thumbs-ups decide what new moves get sculpted.</p>
-    <h4 class="mt">🏃 Skipped the most</h4>${sk.length ? `<div class="list">${sk.map((s) => `<a class="li" href="#/exercise/${s.id}"><div class="li-main"><div class="li-title">${esc(getEx(s.id).name)}</div><div class="li-sub">${s.skips} skip${s.skips > 1 ? 's' : ''} · ${s.done} finished</div></div></a>`).join('')}</div>` : '<p class="muted small">No skips logged yet.</p>'}
+    <h4 class="mt">🏃 Skipped &amp; removed the most</h4>${sk.length ? `<div class="list">${sk.map((s) => `<a class="li" href="#/exercise/${s.id}"><div class="li-main"><div class="li-title">${esc(getEx(s.id).name)}</div><div class="li-sub">${s.skips} skip${s.skips === 1 ? '' : 's'}${s.removed ? ` · ${s.removed} removed` : ''} · ${s.done} finished</div></div></a>`).join('')}</div>` : '<p class="muted small">No skips logged yet.</p>'}
+    <h4 class="mt">🚫 Never shown</h4>${pills(banned)}
     <h4 class="mt">👍 More like these</h4>${pills(up)}
     <h4 class="mt">👎 Hidden</h4>${pills(down)}
+    <a class="btn block mt" href="#/me/learned" id="openLearned">Manage what’s learned</a>
     <button class="btn primary block mt" id="copyRep">${icon('list')} Copy report</button></div>`, {
-    onMount(el) {
+    onMount(el, close) {
+      $('#openLearned', el)?.addEventListener('click', () => { close(); });
       $('#copyRep', el).onclick = async () => {
         try { await navigator.clipboard.writeText(report()); toast('Report copied — paste it when you ask for a library refresh', { icon: '📋', ms: 3500 }); }
         catch { toast('Couldn’t copy — long-press to select instead', { icon: '⚠️' }); }
@@ -91,7 +98,7 @@ export const listView = {
       <div class="chips" id="cats">${[['all', 'All'], ...Object.entries(CATS)].map(([k, l]) => `<button class="chip ${cat === k ? 'on' : ''}" data-c="${k}">${l}</button>`).join('')}
         <button class="chip ${muscle ? 'on' : ''}" id="mBtn">${icon('filter')} ${muscle ? esc(MUSCLES[muscle]) : 'Muscle'}</button>
         <button class="chip ${equip ? 'on' : ''}" id="eBtn">${icon('dumbbell')} ${equip ? esc(EQUIPMENT[equip]) : 'Equipment'}</button>
-        ${(() => { const n = Object.values(votes()).filter((v) => v < 0).length; return n ? `<button class="chip ${showHidden ? 'on' : ''}" id="hBtn">🙈 Hidden (${n})</button>` : ''; })()}</div>
+        ${(() => { const n = EXERCISES.filter((e) => isHidden(e.id)).length; return n ? `<button class="chip ${showHidden ? 'on' : ''}" id="hBtn">🙈 Hidden (${n})</button>` : ''; })()}</div>
       <div id="grid">${grid()}</div>
     </div>`;
   },
@@ -113,8 +120,9 @@ export const listView = {
     bindVotes($('#grid', root), (id, v) => {
       const w = $(`[data-votes="${id}"]`, root)?.closest('.ex-wrap');
       if (!w) return;
-      w.classList.toggle('voted-down', v < 0);
-      if ((v < 0 && !showHidden) || (v >= 0 && showHidden === 'only')) { w.classList.add('bye'); setTimeout(() => go('/exercises', { replace: true }), 380); }
+      const hid = isHidden(id);
+      w.classList.toggle('voted-down', hid);
+      if ((hid && !showHidden) || (!hid && showHidden === 'only')) { w.classList.add('bye'); setTimeout(() => go('/exercises', { replace: true }), 380); }
     });
     $('#eBtn', root).onclick = () => pick('Equipment', EQUIPMENT, equip, (v) => (equip = v));
   },
@@ -154,7 +162,8 @@ export const detailView = {
         <button class="icon-btn" id="pp" aria-label="Pause animation">${icon('pause')}</button></div>
       <div class="clay-stage detail-stage" id="stage"></div>
       <h1 class="mt" style="font-size:27px">${esc(ex.name)}</h1>
-      <div class="row between mt gap">${(() => { const c = characterFor(ex); return `<a class="pill p" href="#/cast" style="display:inline-flex">${c.emoji} Performed by ${esc(nameOf(c))}</a>`; })()}${voteBtns(ex.id, 'inline')}</div>
+      <div class="row between mt gap">${(() => { const c = characterFor(ex); return `<a class="pill p" href="#/cast" style="display:inline-flex">${c.emoji} Performed by ${esc(nameOf(c))}</a>`; })()}<div class="row gap-s">${voteBtns(ex.id, 'inline')}<div class="votes inline"><button class="vote ban ${isBanned(ex.id) ? 'on' : ''}" id="banBtn" aria-label="${isBanned(ex.id) ? 'Allow this move again' : 'Never show this move in workouts'}" title="${isBanned(ex.id) ? 'Allow this move again' : 'Never show in workouts'}" aria-pressed="${isBanned(ex.id)}">🚫</button></div></div></div>
+      ${isBanned(ex.id) ? `<div class="card tight mt row gap" id="banCard"><span style="font-size:22px">🚫</span><div class="grow small"><b>Swapped out everywhere</b><div class="muted wrap-sub">${esc(getTaste().banned[ex.id]?.why || 'Because you chose never to show this move')}</div></div><button class="link" id="unbanBtn">Undo</button></div>` : ''}
       <div class="row wrap gap-s mt">
         <span class="pill p">${esc(CATS[ex.cat])}</span>
         <span class="pill v">${ex.type === 'time' ? `${icon('clock')} ${ex.time}s hold` : `${ex.reps} reps${ex.perSide ? ' / side' : ''}`}</span>
@@ -200,6 +209,23 @@ export const detailView = {
       paintTab();
     }));
     bindVotes(root);
+    $('#banBtn', root)?.addEventListener('click', async () => {
+      const { toast } = await import('../ui.js');
+      if (isBanned(ex.id)) {
+        await unbanMove(ex.id);
+        toast(`${ex.name} allowed again`, { icon: '↩️', ms: 1800 });
+      } else {
+        await banMove(ex.id, `Because you tapped never to show ${ex.name}`);
+        toast(`${ex.name} will be swapped out of workouts`, { icon: '🚫', ms: 2200 });
+      }
+      go('/exercise/' + encodeURIComponent(ex.id), { replace: true });
+    });
+    $('#unbanBtn', root)?.addEventListener('click', async () => {
+      const { toast } = await import('../ui.js');
+      await unbanMove(ex.id);
+      toast(`${ex.name} allowed again`, { icon: '↩️', ms: 1800 });
+      go('/exercise/' + encodeURIComponent(ex.id), { replace: true });
+    });
     $('#solo', root).onclick = () => go('/play/' + encodeURIComponent('ex:' + ex.id));
     const onVis = () => { if (document.hidden) player?.pause(); else player?.play(); };
     document.addEventListener('visibilitychange', onVis);

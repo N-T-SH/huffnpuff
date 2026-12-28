@@ -1,7 +1,8 @@
 // Huff n Puff — workout catalogue and workout detail.
 import * as store from '../store.js';
 import { allWorkouts, getWorkout, estimateMinutes, workoutMuscles, equipmentFor, canDo, workoutExercises, fitsMe, suitScore, kitNow, placedPlan, warmupFor, cooldownFor, swapMove, resetSwaps, zoneOf, ZONES } from '../workouts.js';
-import { pickSwap } from '../swap.js';
+import { pickSwap, afterSwapToast } from '../swap.js';
+import { workoutVote, setWorkoutVote } from '../taste.js';
 import { encodeWorkout } from './shared.js';
 import { siteURL } from '../sharecard.js';
 import { trackEvent } from '../analytics.js';
@@ -136,6 +137,7 @@ export const detailView = {
         <span class="pill v">${icon('list')} ${w.items.length} moves</span>
         <span class="pill t">${w.mode === 'circuit' ? `${icon('repeat')} ${w.rounds} round${w.rounds > 1 ? 's' : ''}` : `${icon('dumbbell')} Sets & reps`}</span>
         ${eq.length ? eq.map((q) => `<span class="pill y">${esc(EQUIPMENT[q])}</span>`).join('') : '<span class="pill y">No equipment</span>'}
+        ${workoutVote(w.id) ? `<span class="pill ${workoutVote(w.id) > 0 ? 't' : 'p'}">${workoutVote(w.id) > 0 ? '👍 More like this' : '👎 Less often'}</span>` : ''}
       </div>
       ${last ? `<div class="card tight mt row gap"><span style="font-size:24px">📅</span><div class="grow small"><b>Done ${times.length}×</b><div class="muted">Last: ${new Date(last.start).toLocaleDateString()} · ${Math.round(last.duration / 60)} min</div></div><a class="link" href="#/session/${last.id}">View</a></div>` : ''}
       ${w.mode === 'circuit' ? `<div class="card mt"><h3>Today’s tweak</h3><p class="muted small">Applies to this session. Rest is set in You → Training.</p>
@@ -151,6 +153,7 @@ export const detailView = {
       </div>` : ''}
       ${w.prog ? `<a class="card tight mt row gap" href="#/progress?tab=levels"><span style="font-size:24px">${w.prog.light ? '🌿' : '📈'}</span><div class="grow small"><b>${w.prog.light ? 'Lighter week' : w.prog.level ? `Level ${w.prog.level}` : 'Level 0'}</b><div class="muted">${w.prog.light ? 'Every 4th week eases off so you recover' : w.prog.changes.length ? w.prog.changes.join(' · ') : 'Finish it this week to start levelling up'}</div></div>${icon('chev', 'chev')}</a>` : ''}
       ${w.mine?.length ? `<div class="card tight mt row gap"><span style="font-size:24px">🔁</span><div class="grow small"><b>Your swaps</b><div class="muted">${w.mine.map(([a, b]) => `${esc(getEx(a)?.name || a)} → ${esc(getEx(b)?.name || b)}`).join(' · ')}</div></div><button class="link" id="unswap">Undo</button></div>` : ''}
+      ${w.learned?.length ? `<div class="card tight mt row gap" style="align-items:flex-start"><span style="font-size:24px">🧠</span><div class="grow small"><b>Tailored to you</b>${w.learned.map((x) => `<div class="muted" style="margin-top:2px">${esc(getEx(x.from)?.name || x.from)} → ${esc(getEx(x.to)?.name || x.to)}${x.why ? ` · ${esc(x.why)}` : ''}</div>`).join('')}</div><a class="link" href="#/me/learned">Undo</a></div>` : ''}
       ${w.swaps?.length ? `<div class="card tight mt row gap"><span style="font-size:24px">🩹</span><div class="grow small"><b>Adapted for you</b><div class="muted">${w.swaps.map(([a, b]) => `${esc(getEx(a)?.name || a)} → ${esc(getEx(b)?.name || b)}`).join(' · ')}</div></div><a class="link" href="#/me">Change</a></div>` : ''}
       <div class="section"><div class="section-h"><h2>The moves</h2></div>
         <div id="warmList">${warmSection(warm, store.settings().warmup && w.focus !== 'Mobility')}</div>
@@ -185,9 +188,11 @@ export const detailView = {
       e.preventDefault(); e.stopPropagation();
       const pick = await pickSwap(b.dataset.ex, { used: w.items.map((it) => it.ex) });
       if (!pick) return;
-      await swapMove(w.id, +b.dataset.swap, pick);
+      const res = await swapMove(w.id, +b.dataset.swap, pick);
       haptic();
-      toast(`Swapped in ${getEx(pick)?.name}`, { icon: '🔁' });
+      afterSwapToast(res, pick, () => {
+        if (location.hash.startsWith('#/workout/')) go('/workout/' + encodeURIComponent(w.id), { replace: true });
+      });
       go('/workout/' + encodeURIComponent(w.id), { replace: true });
     }, true);
     $('#unswap', root)?.addEventListener('click', async () => {
@@ -221,8 +226,11 @@ export const detailView = {
       toast(on ? 'Saved to your favourites' : 'Removed from favourites', { icon: on ? '💖' : '🤍' });
     };
     $('#more', root).onclick = () => {
+      const wv = workoutVote(w.id);
       sheet(`<div class="dialog"><h3>${esc(w.name)}</h3><div class="list">
         ${!w.builtin ? `<button class="li" data-a="edit">${icon('edit')}<div class="li-main"><div class="li-title">Edit workout</div></div></button>` : ''}
+        ${w.builtin ? `<button class="li" data-a="wlike"><span style="font-size:20px">👍</span><div class="li-main"><div class="li-title">${wv > 0 ? 'Stop favouring in my plan' : 'More like this in my plan'}</div></div></button>
+        <button class="li" data-a="wless"><span style="font-size:20px">👎</span><div class="li-main"><div class="li-title">${wv < 0 ? 'Show normally in my plan' : 'Less often in my plan'}</div></div></button>` : ''}
         <button class="li" data-a="dup">${icon('copy')}<div class="li-main"><div class="li-title">${w.builtin ? 'Customise a copy' : 'Duplicate'}</div><div class="li-sub">Make it your own in the builder</div></div></button>
         <button class="li" data-a="plan">${icon('calendar')}<div class="li-main"><div class="li-title">Add to my weekly plan</div></div></button>
         ${!w.builtin ? `<button class="li" data-a="del" style="color:var(--danger)">${icon('trash')}<div class="li-main"><div class="li-title">Delete</div></div></button>` : ''}
@@ -232,6 +240,11 @@ export const detailView = {
             const a = b.dataset.a;
             await close();
             if (a === 'edit') go('/build/' + encodeURIComponent(w.id));
+            if (a === 'wlike' || a === 'wless') {
+              const nv = await setWorkoutVote(w.id, a === 'wlike' ? 1 : -1);
+              toast(nv > 0 ? 'We’ll plan more sessions like this' : nv < 0 ? 'We’ll plan this one less often' : 'Preference cleared', { icon: nv > 0 ? '👍' : nv < 0 ? '👎' : '↩️', ms: 2000 });
+              go('/workout/' + encodeURIComponent(w.id), { replace: true });
+            }
             if (a === 'dup') go('/build/' + encodeURIComponent(w.id) + '?copy=1');
             if (a === 'plan') pickDay(w);
             if (a === 'del' && (await confirmDialog('Delete this workout?', 'Your history stays intact.', { ok: 'Delete', danger: true }))) {

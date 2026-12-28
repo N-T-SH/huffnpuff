@@ -6,6 +6,7 @@ import { ClayPlayer } from '../clay.js';
 import { esc, icon, $, $$, mmss, num, fmtW, confetti, look, toast, units } from '../ui.js';
 import { go } from '../app.js';
 import { nextChanges, undoProgress } from '../workouts.js';
+import { workoutVote, setWorkoutVote } from '../taste.js';
 import { makeShareCard, shareImage, siteURL } from '../sharecard.js';
 import { trackEvent } from '../analytics.js';
 import { characterFor, CAST_BY_ID } from '../cast.js';
@@ -80,6 +81,7 @@ export const view = {
           <div class="section card">
             <h3 class="center">How did that feel?</h3>
             <div class="rating mt" id="rate">${MOODS.map(([e, l], i) => `<button data-r="${i + 1}" class="${s.rating === i + 1 ? 'on' : ''}" aria-label="${l}" title="${l}">${e}</button>`).join('')}</div>
+            ${!s.workoutId?.startsWith('ex:') ? (() => { const wv = workoutVote(s.workoutId); return `<div class="row gap-s mt" style="justify-content:center" id="wkVote"><button class="chip ${wv > 0 ? 'on' : ''}" data-wv="1">👍 More like this</button><button class="chip ${wv < 0 ? 'on' : ''}" data-wv="-1">👎 Less often</button></div>`; })() : ''}
             <textarea class="input mt" id="notes" placeholder="Notes for future you (optional)">${esc(s.notes || '')}</textarea>
           </div>
           <div class="row gap mt">
@@ -111,6 +113,11 @@ export const view = {
           toast('Got it — this workout stays at its level for now', { icon: '🫶' });
         });
       }
+    }));
+    $$('#wkVote button', root).forEach((b) => (b.onclick = async () => {
+      const nv = await setWorkoutVote(s.workoutId, +b.dataset.wv);
+      $$('#wkVote button', root).forEach((x) => x.classList.toggle('on', +x.dataset.wv === nv));
+      toast(nv > 0 ? 'We’ll plan more sessions like this' : nv < 0 ? 'We’ll plan this one less often' : 'Preference cleared', { icon: nv > 0 ? '👍' : nv < 0 ? '👎' : '↩️', ms: 1800 });
     }));
     $('#notes', root).onchange = (e) => store.updateSession(id, { notes: e.target.value });
     $('#done', root).onclick = () => { store.updateSession(id, { notes: $('#notes', root).value }); fresh = []; go('/', { replace: true }); };

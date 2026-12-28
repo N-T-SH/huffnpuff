@@ -1,6 +1,11 @@
 // Huff n Puff — built-in routines and the weekly plan generator.
 import { getEx, EXERCISES, GYM_KIT } from './exercises.js';
 import * as store from './store.js';
+import {
+  getTaste, patchTaste, bannedSet, alwaysSwaps, likedProfile, moveScore,
+  detectHabitDays, noteDaysLearned, clearDaysLearned, dismissHabitDays,
+  recordPaceSample, learnedSetupSec, workoutTasteScore,
+} from './taste.js';
 
 // mode 'circuit': timed intervals (work/rest) for N rounds.
 // mode 'sets': strength style — sets × reps with rest timers and weight logging.
@@ -327,6 +332,11 @@ export function avoided(ids = limits()) {
   for (const id of ids) for (const ex of LIMITS[id]?.avoid || []) out.add(ex);
   return out;
 }
+export function allAvoided(ids = limits()) {
+  const out = avoided(ids);
+  for (const id of bannedSet()) out.add(id);
+  return out;
+}
 const REGION = { chest: 'upper', shoulders: 'upper', triceps: 'upper', biceps: 'upper', forearms: 'upper', lats: 'upper', traps: 'upper',
   quads: 'lower', hamstrings: 'lower', glutes: 'lower', calves: 'lower', adductors: 'lower', hipflexors: 'lower', abs: 'core', obliques: 'core', lowerback: 'core' };
 const regionOf = (m) => REGION[m] || 'core';
@@ -335,17 +345,18 @@ const owns = (ex, owned) => ex.equip.some((q) => q === 'none' || q === 'mat' || 
 // safe stand-ins for a move, best first: most muscles in common, then the same part of the body,
 // then the same kind of move; nothing to avoid, nothing needing kit you don't have, no thumbs-down
 // moves, and moves already in the workout (used) only as a last resort
-export function alternativesFor(exId, { avoid = avoided(), owned = kitNow(), used = new Set(), n = 3 } = {}) {
+export function alternativesFor(exId, { avoid = allAvoided(), owned = kitNow(), used = new Set(), n = 3 } = {}) {
   const ex = getEx(exId);
   if (!ex) return [];
   const disliked = store.settings().moveFeedback || {};
+  const prof = likedProfile();
   const region = (e) => regionOf(e.primary[0]);
   const all = [...ex.primary, ...ex.secondary];
   return EXERCISES
     .filter((c2) => c2.id !== ex.id && !avoid.has(c2.id) && owns(c2, owned) && !c2.mascot && !(disliked[c2.id] < 0))
     .map((c2) => {
       const share = c2.primary.filter((m) => ex.primary.includes(m)).length * 6 + c2.primary.filter((m) => ex.secondary.includes(m)).length * 2 + c2.secondary.filter((m) => all.includes(m)).length;
-      return { ex: c2, sc: share + (region(c2) === region(ex) ? 4 : 0) + (c2.cat === ex.cat ? 2 : 0) + (used.has(c2.id) ? -8 : 0) + (c2.type === ex.type ? 1 : 0) + (!!c2.weighted === !!ex.weighted ? 3 : 0) };
+      return { ex: c2, sc: share + (region(c2) === region(ex) ? 4 : 0) + (c2.cat === ex.cat ? 2 : 0) + (used.has(c2.id) ? -8 : 0) + (c2.type === ex.type ? 1 : 0) + (!!c2.weighted === !!ex.weighted ? 3 : 0) + moveScore(c2.id, prof) };
     })
     .sort((a, b) => b.sc - a.sc)
     .slice(0, n)
@@ -366,14 +377,18 @@ export function retarget(it, sub, mode) {
 
 /* ---------- your own swaps: a move swapped out of a workout stays swapped (by item position) ---------- */
 export const userSwaps = (id) => (store.get('swaps') || {})[id] || {};
-export function swapMove(workoutId, i, exId) {
+export async function swapMove(workoutId, i, exId) {
   const all = { ...(store.get('swaps') || {}) };
   const base = allWorkouts().find((w) => w.id === workoutId);
   const map = { ...(all[workoutId] || {}) };
-  // remember which move it replaced too, so the swap still finds it if the workout is redesigned
-  if (!base?.items[i] || base.items[i].ex === exId) delete map[i]; else map[i] = { from: base.items[i].ex, to: exId };
+  const from = base?.items[i]?.ex || null;
+  // remember which move it replaced too, so the swap still finds it if the workout is redesigned;
+  // if the user picks the original move back while an always-swap is active, keep an explicit override
+  if (!base?.items[i] || (base.items[i].ex === exId && !alwaysSwaps()[exId])) delete map[i];
+  else map[i] = { from: base.items[i].ex, to: exId };
   if (Object.keys(map).length) all[workoutId] = map; else delete all[workoutId];
-  return store.set('swaps', all);
+  await store.set('swaps', all);
+  return { from, to: exId };
 }
 export function resetSwaps(workoutId) {
   const all = { ...(store.get('swaps') || {}) };
@@ -393,10 +408,36 @@ function applySwaps(w) {
   const items = w.items.map((it, i) => {
     const sub = map[i] && getEx(map[i]);
     if (!sub) return { ...it, _i: i };
+    if (sub.id === it.ex) return { ...it, _i: i }; // explicit override back to the original
     mine.push([it.ex, sub.id]);
     return { ...retarget(it, sub, w.mode), _i: i };
   });
-  return { ...w, items, mine };
+  const learned = [];
+  if (w.builtin) {
+    const rules = alwaysSwaps();
+    const avoid = allAvoided();
+    const owned = kitNow();
+    const used = new Set(items.map((it) => it.ex));
+    for (let i = 0; i < items.length; i++) {
+      if (i in map) continue;
+      const it = items[i];
+      const rule = rules[it.ex];
+      if (!rule) continue;
+      const toEx = getEx(rule.to);
+      const canUse = toEx && !used.has(toEx.id) && !avoid.has(toEx.id) && (!w.gym || owns(toEx, owned));
+      let sub = canUse ? toEx : null;
+      let why = rule.why;
+      if (!sub) {
+        sub = substituteFor(it.ex, { avoid: new Set([...avoid, it.ex]), used, owned });
+        if (sub && toEx && used.has(toEx.id)) why = `${rule.why} (${toEx.name} is already in this workout)`;
+      }
+      if (!sub) continue;
+      used.add(sub.id);
+      learned.push({ from: it.ex, to: sub.id, why });
+      items[i] = { ...retarget(it, sub, w.mode), _i: i };
+    }
+  }
+  return { ...w, items, mine, ...(learned.length ? { learned } : {}) };
 }
 
 // a copy of the workout with every move the user should avoid swapped for a safe stand-in; gym sessions
@@ -404,21 +445,34 @@ function applySwaps(w) {
 const myKit = () => store.get('profile')?.equipment || [];
 export function adaptWorkout(w, ids = limits(), owned = kitNow()) {
   if (!w) return w;
-  const avoid = avoided(ids);
+  const limAvoid = avoided(ids);
+  const banned = w.builtin ? bannedSet() : new Set();
+  const avoid = new Set([...limAvoid, ...banned]);
   // gym sessions flex around kit you've switched off (home ones only ever ask for kit you have)
   const missing = (it) => w.gym && !owns(getEx(it.ex) || { equip: ['none'] }, owned);
   if (!w.items.some((it) => avoid.has(it.ex) || missing(it))) return w;
   const used = new Set(w.items.map((it) => it.ex));
   const swaps = [];
+  const learned = [...(w.learned || [])];
+  const bannedMap = getTaste().banned || {};
   const items = w.items.map((it) => {
     if (!avoid.has(it.ex) && !missing(it)) return it;
     const sub = substituteFor(it.ex, { avoid, used, owned });
     if (!sub) return null;
     used.add(sub.id);
-    swaps.push([it.ex, sub.id]);
+    if (banned.has(it.ex) && !limAvoid.has(it.ex) && !missing(it)) {
+      learned.push({ from: it.ex, to: sub.id, why: bannedMap[it.ex]?.why || 'Because you banned this move' });
+    } else {
+      swaps.push([it.ex, sub.id]);
+    }
     return retarget(it, sub, w.mode);
   }).filter(Boolean);
-  return { ...w, items: items.length ? items : w.items, swaps };
+  return {
+    ...w,
+    items: items.length ? items : w.items,
+    ...(swaps.length ? { swaps } : {}),
+    ...(learned.length ? { learned } : {}),
+  };
 }
 
 // someone with a gym's worth of kit (beyond what fits at home)
@@ -441,7 +495,7 @@ function counterparts(id, place) {
   const lv = LEVELS.indexOf(w.level || 'beginner');
   const mins = estimateMinutes(w);
   const pool = W.filter((x) => !!x.gym === (place === 'gym') && canDo(x, kit) && LEVELS.indexOf(x.level || 'beginner') <= lv + 1)
-    .map((x) => ({ x, sc: (x.focus === w.focus ? 10 : 0) - Math.abs(LEVELS.indexOf(x.level || 'beginner') - lv) * 2 - Math.abs(estimateMinutes(x) - mins) / 10 }))
+    .map((x) => ({ x, sc: (x.focus === w.focus ? 10 : 0) - Math.abs(LEVELS.indexOf(x.level || 'beginner') - lv) * 2 - Math.abs(estimateMinutes(x) - mins) / 10 + workoutTasteScore(x) * 0.4 }))
     .sort((a, b) => b.sc - a.sc);
   if (!pool.length) return [id];
   // close enough to stand in, so the plan can spread the week across them
@@ -478,7 +532,7 @@ export function fitsMe(w, profile = store.get('profile') || {}) {
   const lv = LEVELS.indexOf(profile.level || 'beginner');
   if (LEVELS.indexOf(w.level || 'beginner') > lv + 1) return false;
   // keeps at least half its own moves once the limits are applied (the rest get swapped)
-  const avoid = avoided(profile.limits || []);
+  const avoid = allAvoided(profile.limits || []);
   return w.items.filter((it) => !avoid.has(it.ex)).length >= Math.ceil(w.items.length / 2);
 }
 // how well a workout suits the user (higher first)
@@ -486,8 +540,9 @@ export function suitScore(w, profile = store.get('profile') || {}) {
   let sc = 0;
   if ((GOAL_FOCUS[profile.goal] || []).includes(w.focus)) sc += 3;
   if ((w.level || 'beginner') === (profile.level || 'beginner')) sc += 2;
-  const avoid = avoided(profile.limits || []);
+  const avoid = allAvoided(profile.limits || []);
   sc -= w.items.filter((it) => avoid.has(it.ex)).length;
+  sc += workoutTasteScore(w) * 0.6;
   return sc;
 }
 
@@ -501,10 +556,15 @@ const WARM_POOL = {
   Core: ['march', 'cat-cow', 'arm-circles', 'squat-reach', 'bird-dog'],
 };
 export function warmupFor(w, ids = limits()) {
-  const avoid = avoided(ids);
-  const pool = (WARM_POOL[w.focus] || WARM_POOL.default).filter((id) => !avoid.has(id) && getEx(id));
-  const extra = ['march', 'squat-reach', 'calf-raise', 'arm-circles'].filter((id) => !avoid.has(id) && !pool.includes(id));
-  const moves = [...pool, ...extra].slice(0, 5);
+  const avoid = allAvoided(ids);
+  const rank = (list) => list.slice().sort((a, b) => moveScore(b) - moveScore(a));
+  const pool = rank((WARM_POOL[w.focus] || WARM_POOL.default).filter((id) => !avoid.has(id) && getEx(id)));
+  const extra = rank(['march', 'squat-reach', 'calf-raise', 'arm-circles'].filter((id) => !avoid.has(id) && !pool.includes(id)));
+  let moves = [...pool, ...extra].slice(0, 5);
+  if (!moves.length) {
+    const fallbackAvoid = avoided(ids);
+    moves = WARM_POOL.default.filter((id) => !fallbackAvoid.has(id) && getEx(id)).slice(0, 5);
+  }
   // shorter than the main work: 20-25 s each
   const main = w.mode === 'circuit' ? w.work || 40 : 40;
   const d = Math.max(15, Math.min(25, main - 10));
@@ -653,9 +713,9 @@ export function muscleLoad(items) {
   return load;
 }
 export function cooldownFor(w, ids = limits()) {
-  const avoid = avoided(ids);
+  const avoid = allAvoided(ids);
   const kit = new Set(['none', 'mat', ...kitNow()]);
-  const ok = (id) => { const e = getEx(id); return e && !avoid.has(id) && e.equip.some((q) => kit.has(q)); };
+  const ok = (id, av = avoid) => { const e = getEx(id); return e && !av.has(id) && e.equip.some((q) => kit.has(q)); };
   const load = muscleLoad(w.items || []);
   const moves = [];
   for (let k = 0; k < 4; k++) {
@@ -663,7 +723,8 @@ export function cooldownFor(w, ids = limits()) {
     for (const id of STRETCHES) {
       if (moves.includes(id) || !ok(id)) continue;
       const e = getEx(id);
-      const sc = e.primary.reduce((n, m) => n + (load[m] || 0) * 2, 0) + e.secondary.reduce((n, m) => n + (load[m] || 0), 0);
+      const rawSc = e.primary.reduce((n, m) => n + (load[m] || 0) * 2, 0) + e.secondary.reduce((n, m) => n + (load[m] || 0), 0);
+      const sc = rawSc > 0 ? rawSc + moveScore(id) * 0.5 : 0;
       if (sc > bestSc) { best = id; bestSc = sc; }
     }
     if (!best) break;
@@ -673,6 +734,10 @@ export function cooldownFor(w, ids = limits()) {
   }
   // nothing much to go on (a mobility day, say): a gentle all-rounder
   for (const id of COOL_FALLBACK) if (moves.length < 4 && !moves.includes(id) && ok(id)) moves.push(id);
+  if (moves.length < 2) {
+    const limAvoid = avoided(ids);
+    for (const id of COOL_FALLBACK) if (moves.length < 4 && !moves.includes(id) && ok(id, limAvoid)) moves.push(id);
+  }
   // floor stretches last, so you get down to the mat once
   const floor = (id) => (getEx(id).equip.includes('mat') ? 1 : 0);
   moves.sort((a, c) => floor(a) - floor(c));
@@ -735,22 +800,62 @@ export function workoutExercises(w) {
 // first rep (walking over, waiting, setting the seat or loading the bar, a warm-up set), each set ~35 s of
 // unracking, gripping and logging, and the rest you take between sets. At home setting up is quicker.
 const SETUP = { gym: 210, home: 60 }, PER_SET = { gym: 35, home: 20 }, PER_REP = 4;
-export function estimateMinutes(w) {
+export const DEFAULT_SETUP = SETUP;
+
+function fixedAndSetupCount(w) {
   const mr = store.settings().moveRest ?? 10;
   const k = w.gym ? 'gym' : 'home';
+  let fixed = Math.max(0, w.items.length - 1) * mr;
+  let moves = 0;
+  for (const it of w.items) {
+    const ex = getEx(it.ex);
+    if (ex?.type === 'time' || it.time) fixed += it.sets * (it.time || ex.time) + (it.sets - 1) * mr + (w.gym ? 60 : 15);
+    else {
+      moves += 1;
+      fixed += it.sets * ((it.reps || 10) * PER_REP * (ex?.perSide ? 2 : 1) + PER_SET[k]) + (it.sets - 1) * (it.rest ?? 60);
+    }
+  }
+  return { k, fixed, moves };
+}
+
+export function estimateMinutes(w, { calibrated = true } = {}) {
+  const mr = store.settings().moveRest ?? 10;
   if (w.mode === 'circuit') {
     const n = w.items.length;
     // a gym circuit also means moving between stations
     const per = n * (w.work || 40) + Math.max(0, n - 1) * (mr + (w.gym ? 20 : 0));
     return Math.round(((per * (w.rounds || 1)) + (w.rounds - 1) * mr + 10) / 60);
   }
-  let t = Math.max(0, w.items.length - 1) * mr;
-  for (const it of w.items) {
-    const ex = getEx(it.ex);
-    if (ex?.type === 'time' || it.time) t += it.sets * (it.time || ex.time) + (it.sets - 1) * mr + (w.gym ? 60 : 15);
-    else t += SETUP[k] + it.sets * ((it.reps || 10) * PER_REP * (ex?.perSide ? 2 : 1) + PER_SET[k]) + (it.sets - 1) * (it.rest ?? 60);
+  const { k, fixed, moves } = fixedAndSetupCount(w);
+  const setup = calibrated ? learnedSetupSec(k, SETUP[k]) : SETUP[k];
+  return Math.max(1, Math.round((fixed + moves * setup) / 60));
+}
+
+export async function noteSessionPace(session, w) {
+  if (!session || session.early || !w || w.adhoc || w.mode !== 'sets') return false;
+  const { k, fixed, moves } = fixedAndSetupCount(w);
+  if (moves < 2) return false;
+  const plannedSets = w.items.reduce((n, it) => n + (it.sets || 1), 0);
+  const doneSets = (session.entries || []).reduce((n, e) => n + (e.sets || []).filter((x) => x?.done).length, 0);
+  if (doneSets < plannedSets * 0.8) return false;
+  const dur = session.duration || 0;
+  if (dur < fixed * 0.5 || dur > fixed + moves * 600) return false;
+  const [lo, hi] = k === 'gym' ? [60, 480] : [15, 240];
+  const implied = Math.max(lo, Math.min(hi, (dur - fixed) / moves));
+  await recordPaceSample(k, implied);
+  return true;
+}
+
+export async function seedPaceFromHistory() {
+  if (getTaste().paceSeeded) return false;
+  const all = allWorkouts();
+  const list = (store.get('sessions') || []).filter((s) => !s.early).slice(-24);
+  for (const s of list) {
+    const w = all.find((x) => x.id === s.workoutId);
+    if (w) await noteSessionPace(s, w);
   }
-  return Math.max(1, Math.round(t / 60));
+  await patchTaste({ paceSeeded: true });
+  return true;
 }
 
 export function workoutMuscles(w) {
@@ -871,7 +976,7 @@ function planFrom(rotation, profile) {
       const ago = lastDone[c.id] ? (now - lastDone[c.id]) / 864e5 : Infinity;
       const ms = [...new Set(workoutExercises(c).flatMap((e) => e.primary))];
       const need = ms.reduce((n, m) => n + Math.max(0, 8 - (load[m] || 0)), 0) / Math.max(1, ms.length) * 0.25;
-      const sc = (used.has(c.id) ? -10 : 0) - (ago < 7 ? 6 : ago < 14 ? 3 : 0) + (ago === Infinity ? 0.5 : 0) + need + (c.id === base?.id ? 0.3 : 0);
+      const sc = (used.has(c.id) ? -10 : 0) - (ago < 7 ? 6 : ago < 14 ? 3 : 0) + (ago === Infinity ? 0.5 : 0) + need + (c.id === base?.id ? 0.3 : 0) + workoutTasteScore(c);
       if (sc > bestSc) { best = c.id; bestSc = sc; }
     }
     used.add(best);
@@ -915,8 +1020,33 @@ export async function weeklyReplan(now = Date.now()) {
   if (last === wk) return false;
   await store.set('planWeek', wk);
   if (!last) return false; // first time we're keeping track: leave this week's plan alone
+  const shift = !getTaste().daysOff ? detectHabitDays(now) : null;
+  if (shift) {
+    await store.set('profile', { ...profile, days: shift.to });
+    await noteDaysLearned(shift);
+    await store.set('plan', generatePlan({ ...profile, days: shift.to }));
+    return { shifted: shift };
+  }
   const days = Object.keys(plan).filter((d) => plan[d]).map(Number);
   await store.set('plan', generatePlan({ ...profile, days: days.length ? days : profile.days }));
+  return true;
+}
+export async function applyHabitDaysNow(shift) {
+  const profile = store.get('profile');
+  if (!profile || !shift?.to?.length) return false;
+  await store.set('profile', { ...profile, days: shift.to });
+  await noteDaysLearned(shift);
+  await store.set('plan', generatePlan({ ...profile, days: shift.to }));
+  return true;
+}
+export async function undoHabitDays() {
+  const dl = getTaste().daysLearned;
+  if (!dl?.from?.length) return false;
+  const profile = store.get('profile');
+  if (profile) await store.set('profile', { ...profile, days: dl.from });
+  await dismissHabitDays(dl.to.join(','));
+  await clearDaysLearned();
+  if (profile) await store.set('plan', generatePlan({ ...profile, days: dl.from }));
   return true;
 }
 export const markPlanWeek = () => store.set('planWeek', weekKeyOf(Date.now()));

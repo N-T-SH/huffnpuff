@@ -1,7 +1,7 @@
 // Filmstrip of a rest-period interlude: node tools/film.mjs from to out.png [total] [times]
 import { chromium } from 'playwright';
 const [from = 'bb-squat', to = 'jumping-jack', out = 'film.png', total = '10', times = '0.2,1.5,2.8,3.6,4.4,5.5,6.3,6.6,7.3,8.5,9.6,12', v = '', bi = '', cu = ''] = process.argv.slice(2);
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] });
 const p = await b.newPage({ viewport: { width: +(process.env.FW || 270), height: 540 } });
 const errs = [];
 p.on('pageerror', (e) => errs.push(e.message));

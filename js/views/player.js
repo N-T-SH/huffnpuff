@@ -1,8 +1,8 @@
 // Huff n Puff — guided workout player (timed circuits + sets/reps logging).
 import * as store from '../store.js';
 import * as stats from '../stats.js';
-import { getWorkout, warmupFor, cooldownFor, retarget, swapMove, estimateMinutes, noteProgress } from '../workouts.js';
-import { pickSwap } from '../swap.js';
+import { getWorkout, warmupFor, cooldownFor, retarget, swapMove, estimateMinutes, noteProgress, noteSessionPace } from '../workouts.js';
+import { pickSwap, afterSwapToast } from '../swap.js';
 import { getEx, MUSCLES } from '../exercises.js';
 import { ClayPlayer } from '../clay.js';
 import { esc, icon, $, $$, thumb, hydrateThumbs, mmss, sheet, stepper, bindSteppers, look, units, toast, placeSide } from '../ui.js';
@@ -11,7 +11,7 @@ import { LINES, exLine, secondsLine, setLine, labelLine, roundLabel, WARMUP_LABE
 import { go } from '../app.js';
 import { setFresh } from './summary.js';
 import { characterFor, quipFor, nameOf } from '../cast.js';
-import { logSkip, logDone } from '../feedback.js';
+import { logSkip, logDone, logRemove, unlogRemove } from '../feedback.js';
 import { trackEvent } from '../analytics.js';
 
 /* ---------- plan building ---------- */
@@ -621,7 +621,8 @@ function swapEntry(entry, newId, here = false) {
     const nx = S.steps.slice(i + 1).find((s) => s.kind === 'work' || s.kind === 'set');
     if (nx) S.steps[i].next = nx.ex;
   }
-  if (it._i != null && !S.w.adhoc) swapMove(S.id, it._i, newId);
+  if (it._i != null && !S.w.adhoc) swapMove(S.id, it._i, newId).then((res) => afterSwapToast(res, newId));
+  else toast(`Swapped in ${sub.name}`, { icon: '🔁', ms: 1800 });
   prefetchVoice([exPart(newId)]);
   const st = cur();
   if (st.kind === 'rest') {
@@ -633,7 +634,6 @@ function swapEntry(entry, newId, here = false) {
     S.stepElapsed = 0; S.halfSaid = false;
     say(exPart(newId));
   }
-  toast(`Swapped in ${sub.name}`, { icon: '🔁', ms: 1800 });
   paint();
   persist();
 }
@@ -766,9 +766,11 @@ function overview() {
   }
   function removeEntry(i) {
     const snap = snapshot();
+    const removedEx = S.log[i].ex;
+    logRemove(removedEx);
     restructure({ remove: i });
     redraw();
-    toast(`Removed ${exName(S.log[i].ex)}`, { icon: '🗑️', ms: 4000, action: { label: 'Undo', run: () => { restore(snap); redraw(); } } });
+    toast(`Removed ${exName(removedEx)}`, { icon: '🗑️', ms: 4000, action: { label: 'Undo', run: () => { unlogRemove(removedEx); restore(snap); redraw(); } } });
   }
   function commitOrder() {
     const order = $$('.ov-row', el).map((r) => +r.dataset.row);
@@ -920,8 +922,10 @@ async function finish(early = false) {
   if (lastEx) session.star = characterFor(lastEx).id;
   session.prs = stats.findPRs(session);
   for (const e of entries) logDone(e.ex);
+  const finishedW = S.w;
   // planned workouts: progressive overload (the summary says what changes next time)
   session.prog = await noteProgress(session).catch(() => null);
+  if (!early) await noteSessionPace(session, finishedW).catch(() => {});
   await store.addSession(session);
   trackEvent(early ? 'workout-ended-early' : 'workout-finished');
   await store.noteAttempt(S.id, S.start, early ? S.idx / Math.max(1, S.steps.length) : 1, !early);

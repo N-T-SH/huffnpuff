@@ -2,7 +2,8 @@
 import * as store from './store.js';
 import { STATIC_FILTER } from './clay.js';
 import { $, $$, toast, hydrateThumbs, icon } from './ui.js';
-import { getWorkout, estimateMinutes, weeklyReplan } from './workouts.js';
+import { getWorkout, estimateMinutes, weeklyReplan, seedPaceFromHistory } from './workouts.js';
+import { fmtDays } from './taste.js';
 import { calories } from './stats.js';
 import { trackView, trackEvent } from './analytics.js';
 import { BUILTIN_WORKOUTS } from './workouts.js';
@@ -18,6 +19,7 @@ import * as progress from './views/progress.js';
 import * as session from './views/session.js';
 import * as profile from './views/profile.js';
 import * as character from './views/character.js';
+import * as learned from './views/learned.js';
 import * as more from './views/more.js';
 import * as changelog from './views/changelog.js';
 import * as builder from './views/builder.js';
@@ -39,6 +41,7 @@ const routes = [
   [/^\/session\/([^/]+)$/, session.view],
   [/^\/me$/, profile.view],
   [/^\/me\/character$/, character.view],
+  [/^\/me\/learned$/, learned.view],
   [/^\/me\/more$/, more.view],
   [/^\/changelog$/, changelog.view],
   [/^\/build(?:\/([^/]+))?$/, builder.view],
@@ -194,6 +197,7 @@ async function repairDurations() {
 async function boot() {
   await store.init();
   await repairDurations().catch(() => {});
+  await seedPaceFromHistory().catch(() => {});
   // a new week: rebuild the plan from what you did last week
   const replanned = await weeklyReplan().catch(() => false);
   applyTheme();
@@ -204,11 +208,17 @@ async function boot() {
   store.onChange((k) => { if (k === 'settings') applyTheme(); });
   await render();
   registerSW();
-  if (replanned) toast('New week, new plan: built from what you did last week', { icon: '📅', ms: 4500, action: { label: 'See it', run: () => go('/me') } });
+  if (replanned?.shifted) toast(`New week, new plan — moved to ${fmtDays(replanned.shifted.to)} to match when you train`, { icon: '📅', ms: 6000, action: { label: 'See why', run: () => go('/me/learned') } });
+  else if (replanned) toast('New week, new plan: built from what you did last week', { icon: '📅', ms: 4500, action: { label: 'See it', run: () => go('/me') } });
   // left open over the weekend? rebuild when you come back to it
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState !== 'visible' || parseHash().path.startsWith('/play')) return;
-    if (await weeklyReplan().catch(() => false)) { toast('New week, new plan', { icon: '📅' }); if (parseHash().path === '/') render(); }
+    const rp = await weeklyReplan().catch(() => false);
+    if (rp) {
+      if (rp?.shifted) toast(`New week, new plan — moved to ${fmtDays(rp.shifted.to)} to match when you train`, { icon: '📅', ms: 6000, action: { label: 'See why', run: () => go('/me/learned') } });
+      else toast('New week, new plan', { icon: '📅' });
+      if (parseHash().path === '/') render();
+    }
   });
   // offer to resume an interrupted workout
   const active = store.get('active');

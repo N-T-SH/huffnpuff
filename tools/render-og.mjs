@@ -3,7 +3,7 @@
 import { chromium } from 'playwright';
 import { writeFileSync } from 'node:fs';
 const BASE = process.env.BASE || 'http://localhost:8080';
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] });
 for (const [query, file] of [['', 'og.jpg'], ['?square', 'og-square.jpg']]) {
   const p = await b.newPage();
   await p.goto(`${BASE}/tools/og.html${query}`);

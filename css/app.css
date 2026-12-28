@@ -144,6 +144,7 @@ textarea.input { height: auto; min-height: 90px; padding: 14px 16px; resize: ver
 .li .li-main { flex: 1; min-width: 0; }
 .li .li-title { font-weight: 800; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .li .li-sub { color: var(--muted); font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.li .li-sub.wrap-sub, .wrap-sub { white-space: normal; }
 .li .chev { color: var(--muted); }
 .li .swap-btn { width: 40px; height: 40px; flex: none; color: var(--primary); }
 .li .swap-btn svg { width: 20px; height: 20px; }
@@ -511,6 +512,7 @@ body { background-image: radial-gradient(circle at 30% 30%, color-mix(in srgb, v
 .vote.on { filter: none; opacity: 1; transform: scale(1.12) rotate(-6deg); }
 .vote.up.on { background: #d9fbf4; box-shadow: 0 0 0 2px var(--teal); }
 .vote.down.on { background: #ffe0ee; box-shadow: 0 0 0 2px var(--primary); }
+.vote.ban.on { background: #ffe0e0; box-shadow: 0 0 0 2px var(--danger); }
 .votes.inline .vote { width: 40px; height: 40px; font-size: 19px; }
 
 /* ---------- welcome: the whole cast floating about ---------- */

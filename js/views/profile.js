@@ -4,7 +4,8 @@ import * as stats from '../stats.js';
 import { ClayPlayer } from '../clay.js';
 import { getEx, EQUIPMENT } from '../exercises.js';
 import { equipPicker, bindEquipPicker } from './equip-picker.js';
-import { allWorkouts, getWorkout, generatePlan, estimateMinutes, LIMITS, HOME_KIT, hasGym, placedPlan, where } from '../workouts.js';
+import { allWorkouts, getWorkout, generatePlan, estimateMinutes, LIMITS, HOME_KIT, hasGym, placedPlan, where, applyHabitDaysNow, undoHabitDays } from '../workouts.js';
+import { getTaste, tasteSummary, detectHabitDays, dismissHabitDays, clearDaysLearned, fmtDays } from '../taste.js';
 import { esc, icon, $, $$, sheet, toast, confirmDialog, stepper, bindSteppers } from '../ui.js';
 import { go } from '../app.js';
 import { say, unlock, deviceVoices, naturalVoiceReady, naturalVoices, reloadVoice } from '../audio.js';
@@ -35,6 +36,9 @@ export const view = {
     const placed = placedPlan();
     const t = stats.totals();
     const order = [1, 2, 3, 4, 5, 6, 0];
+    const tState = getTaste();
+    const tSum = tasteSummary();
+    const habitOffer = !tState.daysOff && !tState.daysLearned ? detectHabitDays() : null;
     return `<div class="view settings">
       <div class="topbar"><h1>You</h1></div>
       <div class="card me-card" style="padding:14px">
@@ -49,6 +53,7 @@ export const view = {
       <div class="section"><div class="section-h"><h2>Weekly plan</h2><button class="link" id="regen">Rebuild</button></div>
         ${hasGym() && where() === 'home' ? '<p class="muted small mb">Showing your home sessions. Switch back to the gym on the Today screen.</p>' : ''}
         <div class="card mb">${toggle('autoPlan', 'Rebuild every week', `Each ${(store.settings().weekStart ?? 1) === 0 ? 'Sunday' : 'Monday'} the plan is rebuilt from what you did: missed sessions first, fresh versions of the rest`, store.settings().autoPlan !== false, 'calendar', 'var(--pink)')}</div>
+        ${tState.daysLearned ? `<div class="card tight mb row gap" style="align-items:flex-start"><span style="font-size:22px">🧠</span><div class="grow small"><b>Moved to ${esc(fmtDays(tState.daysLearned.to))}</b><div class="muted wrap-sub">${esc(tState.daysLearned.why)}</div></div><div class="row gap-s"><button class="link" id="undoHabitDays">Undo</button></div></div>` : habitOffer ? `<div class="card tight mb row gap" style="align-items:flex-start"><span style="font-size:22px">🧠</span><div class="grow small"><b>Move to ${esc(fmtDays(habitOffer.to))}?</b><div class="muted wrap-sub">${esc(habitOffer.why)}</div></div><div class="row gap-s"><button class="link" id="keepHabitDays">Keep</button><button class="link" id="moveHabitDays">Move</button></div></div>` : ''}
         <div class="card">${order.map((d) => {
           const w = plan[d] ? getWorkout(placed[d] || plan[d]) : null; // shown for where you're training
           return `<button class="li" data-day="${d}"><span class="set-ic" style="background:${w ? w.color : 'var(--track)'};color:${w ? '#fff' : 'var(--muted)'}">${w ? w.emoji : '·'}</span><div class="li-main"><div class="li-title">${DAY_NAMES[d]}</div><div class="li-sub">${w ? `${esc(w.name)} · ${estimateMinutes(w)} min` : 'Rest day'}</div></div>${icon('chev', 'chev')}</button>`;
@@ -60,6 +65,7 @@ export const view = {
           ${row('level', 'Level', LEVELS[p.level] || '—', 'chart', 'var(--green)')}
           ${row('equip', 'Equipment', (p.equipment || []).length ? `${p.equipment.length} item${p.equipment.length > 1 ? 's' : ''}` : 'None', 'dumbbell', 'var(--purple)')}
           ${row('limits', 'Go easy on', (p.limits || []).length ? p.limits.map((k) => LIMITS[k]?.label).filter(Boolean).join(', ') : 'Nothing', 'heart', 'var(--danger)')}
+          <a class="li" href="#/me/learned"><span class="set-ic" style="background:var(--purple)">🧠</span><div class="li-main"><div class="li-title">Learned from you</div><div class="li-sub">${esc(tSum.text)}</div></div>${icon('chev', 'chev')}</a>
           <div class="li"><span class="set-ic" style="background:var(--accent)">${icon('calendar')}</span><div class="li-main"><div class="li-title">Weekly goal</div><div class="li-sub">Workout days per week</div></div><div style="width:150px">${stepper('weeklyGoal', s.weeklyGoal, { min: 1, max: 7, label: 'Weekly goal' })}</div></div>
           <div class="li"><span class="set-ic" style="background:var(--blue)">${icon('repeat')}</span><div class="li-main"><div class="li-title">Rest</div><div class="li-sub">Between every move and set, in all workouts</div></div><div style="width:150px">${stepper('moveRest', s.moveRest ?? 10, { min: 0, max: 120, step: 5, unit: 's', label: 'Rest' })}</div></div>
         </div></div>
@@ -139,6 +145,21 @@ export const view = {
     $$('#wstart button', root).forEach((b) => (b.onclick = () => { store.setSetting('weekStart', +b.dataset.w); rerender(); }));
 
     $$('[data-day]', root).forEach((b) => (b.onclick = () => pickWorkout(+b.dataset.day, rerender)));
+    $('#undoHabitDays', root)?.addEventListener('click', async () => {
+      await undoHabitDays();
+      toast('Back to your previous training days', { icon: '↩️' });
+      rerender();
+    });
+    $('#moveHabitDays', root)?.addEventListener('click', async () => {
+      const shift = detectHabitDays();
+      if (shift) { await applyHabitDaysNow(shift); toast(`Plan moved to ${fmtDays(shift.to)}`, { icon: '📅' }); }
+      rerender();
+    });
+    $('#keepHabitDays', root)?.addEventListener('click', async () => {
+      const shift = detectHabitDays();
+      if (shift) await dismissHabitDays(shift.sig);
+      rerender();
+    });
     $('#regen', root).onclick = async () => {
       if (!(await confirmDialog('Rebuild your weekly plan?', 'We’ll pick routines for your training days based on your goal, level and equipment.', { ok: 'Rebuild' }))) return;
       const p = store.get('profile');
@@ -215,6 +236,7 @@ function pickWorkout(day, done) {
         const np = { ...plan };
         if (b.dataset.w) np[day] = b.dataset.w; else delete np[day];
         await store.set('plan', np);
+        if (getTaste().daysLearned) await clearDaysLearned();
         await close();
         done();
       }));

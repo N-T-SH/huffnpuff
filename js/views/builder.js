@@ -5,6 +5,8 @@ import { getWorkout, estimateMinutes } from '../workouts.js';
 import { esc, icon, $, $$, thumb, sheet, toast, stepper, bindSteppers, hydrateThumbs } from '../ui.js';
 import { go, back } from '../app.js';
 import * as stats from '../stats.js';
+import { vote } from '../feedback.js';
+import { isBanned } from '../taste.js';
 
 const EMOJIS = ['💪', '🔥', '⚡', '🏋️', '🧘', '🦵', '🍑', '🧱', '🏃', '🥊', '🌞', '🌙', '🎯', '🚀', '🐻', '🦄'];
 const COLORS = ['#ff6b57', '#ff8a3d', '#ffc93c', '#5bc46a', '#2ec4b6', '#4f9dff', '#8f7cff', '#ff7eb6', '#3d3a6b'];
@@ -138,8 +140,15 @@ export const view = {
 function openPicker(done) {
   const chosen = [];
   let q = '', cat = 'all';
-  const listHTML = () => EXERCISES.filter((ex) => (cat === 'all' || ex.cat === cat) && (!q || (ex.name + ' ' + ex.primary.map((m) => MUSCLES[m]).join(' ')).toLowerCase().includes(q.toLowerCase())))
-    .map((ex) => `<button class="li" data-x="${ex.id}" style="box-shadow:none;background:var(--card)"><div class="li-thumb">${thumb(ex.id)}</div><div class="li-main"><div class="li-title">${esc(ex.name)}</div><div class="li-sub">${ex.primary.map((m) => MUSCLES[m]).join(', ')}</div></div><span class="pill ${chosen.includes(ex.id) ? 'p' : ''}" data-cnt="${ex.id}">${chosen.filter((c) => c === ex.id).length ? '✓ ' + chosen.filter((c) => c === ex.id).length : '+'}</span></button>`).join('');
+  const rank = (ex) => (isBanned(ex.id) ? 2 : vote(ex.id) < 0 ? 1 : vote(ex.id) > 0 ? -1 : 0);
+  const listHTML = () => {
+    const items = EXERCISES.filter((ex) => (cat === 'all' || ex.cat === cat) && (!q || (ex.name + ' ' + ex.primary.map((m) => MUSCLES[m]).join(' ')).toLowerCase().includes(q.toLowerCase())));
+    if (!q) items.sort((a, b) => rank(a) - rank(b));
+    return items.map((ex) => {
+      const note = isBanned(ex.id) ? ' · 🚫 Banned' : vote(ex.id) < 0 ? ' · 👎' : vote(ex.id) > 0 ? ' · 👍' : '';
+      return `<button class="li" data-x="${ex.id}" style="box-shadow:none;background:var(--card)"><div class="li-thumb">${thumb(ex.id)}</div><div class="li-main"><div class="li-title">${esc(ex.name)}</div><div class="li-sub">${ex.primary.map((m) => MUSCLES[m]).join(', ')}${note}</div></div><span class="pill ${chosen.includes(ex.id) ? 'p' : ''}" data-cnt="${ex.id}">${chosen.filter((c) => c === ex.id).length ? '✓ ' + chosen.filter((c) => c === ex.id).length : '+'}</span></button>`;
+    }).join('');
+  };
   sheet(`<div class="dialog" style="gap:10px"><h3>Add exercises</h3>
     <div class="search">${icon('search')}<input class="input" id="pq" placeholder="Search"></div>
     <div class="row gap-s wrap" id="pc">${[['all', 'All'], ...Object.entries(CATS)].map(([k, l]) => `<button class="chip ${k === 'all' ? 'on' : ''}" data-c="${k}">${l}</button>`).join('')}</div>
